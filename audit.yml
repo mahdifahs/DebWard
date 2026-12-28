@@ -1,0 +1,10 @@
+- name: Audit DebWard
+  hosts: cible
+  become: true
+  vars_files:
+    - regles/partie_a/regles.yml
+  tasks:
+    - name: Partie A
+      ansible.builtin.import_role:
+        name: partie_a
+        tasks_from: audit

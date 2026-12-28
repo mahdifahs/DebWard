@@ -1,0 +1,35 @@
+- name: "1.1.1.1 | Audit | cramfs"
+  tags: "1.1.1.1"
+  block:
+    - name: "1.1.1.1 | Chercher le module sur le disque"
+      ansible.builtin.find:
+        paths: /usr/lib/modules
+        patterns: cramfs
+        file_type: directory
+        recurse: true
+      register: cramfs_disque
+
+    - name: "1.1.1.1 | Lister les modules chargés"
+      ansible.builtin.command: lsmod
+      register: cramfs_charge
+      changed_when: false
+      failed_when: false
+
+    - name: "1.1.1.1 | Lire la configuration de modprobe"
+      ansible.builtin.command: modprobe --showconfig
+      register: cramfs_config
+      changed_when: false
+      failed_when: false
+
+    - name: "1.1.1.1 | Résultat"
+      vars:
+        charge: "{{ cramfs_charge.stdout_lines | select('match', 'cramfs ') | list }}"
+        config: "{{ (cramfs_config.stdout | replace('/bin/true', '/bin/false')).splitlines() }}"
+      ansible.builtin.debug:
+        msg: >-
+          1.1.1.1 :
+          {{ 'PASS' if cramfs_disque.matched == 0
+             else 'ERROR' if cramfs_charge.rc != 0 or cramfs_config.rc != 0
+             else 'FAIL' if charge | length > 0
+             else 'PASS' if regles_a['1.1.1.1'].attendu is subset(config)
+             else 'FAIL' }}
