@@ -1,1 +1,556 @@
-regles_a: {}
+regles_a:
+  # --- Modules noyau ---
+  # Conforme aussi si le module n'existe pas sur le système ou s'il est intégré au noyau.
+  # Sinon, il ne doit pas non plus être chargé (lsmod).
+  # « install <module> /bin/true » est accepté à la place de « /bin/false ».
+  "1.1.1.1":
+    titre: "Désactiver le module noyau cramfs"
+    niveau: L1
+    pourquoi: "cramfs est rarement utile sur un serveur. Le désactiver retire du code qu'un attaquant local pourrait exploiter."
+    attendu:
+      - "blacklist cramfs"
+      - "install cramfs /bin/false"
+    corriger: false
+    justification: ""
+  "1.1.1.2":
+    titre: "Désactiver le module noyau freevxfs"
+    niveau: L1
+    pourquoi: "freevxfs sert à lire des disques venant de HP-UX, ce dont ce serveur n'a pas besoin. Moins de pilotes disponibles, c'est moins de failles possibles."
+    attendu:
+      - "blacklist freevxfs"
+      - "install freevxfs /bin/false"
+    corriger: false
+    justification: ""
+  "1.1.1.3":
+    titre: "Désactiver le module noyau hfs"
+    niveau: L1
+    pourquoi: "hfs est un ancien format de disque des Mac, sans intérêt sur ce serveur. Le bloquer réduit la surface d'attaque locale."
+    attendu:
+      - "blacklist hfs"
+      - "install hfs /bin/false"
+    corriger: false
+    justification: ""
+  "1.1.1.4":
+    titre: "Désactiver le module noyau hfsplus"
+    niveau: L1
+    pourquoi: "hfsplus est le format de disque Mac qui a remplacé hfs. Un serveur Debian n'en a normalement pas l'usage, autant le rendre inaccessible."
+    attendu:
+      - "blacklist hfsplus"
+      - "install hfsplus /bin/false"
+    corriger: false
+    justification: ""
+  "1.1.1.5":
+    titre: "Désactiver le module noyau jffs2"
+    niveau: L1
+    pourquoi: "jffs2 est prévu pour la mémoire flash des équipements embarqués. Le désactiver évite de garder un pilote inutile et attaquable."
+    attendu:
+      - "blacklist jffs2"
+      - "install jffs2 /bin/false"
+    corriger: false
+    justification: ""
+  "1.1.1.9":
+    # Le nom s'écrit avec « _ » : c'est la forme affichée par modprobe --showconfig.
+    titre: "Désactiver le module noyau firewire-core"
+    niveau: L1
+    pourquoi: "Le FireWire ne sert pas sur ce serveur. Couper son pilote empêche d'exploiter ses éventuelles failles."
+    attendu:
+      - "blacklist firewire_core"
+      - "install firewire_core /bin/false"
+    corriger: false
+    justification: ""
+  "1.1.1.10":
+    # Le nom s'écrit avec « _ » : c'est la forme affichée par modprobe --showconfig.
+    titre: "Désactiver le module noyau usb-storage"
+    niveau: L1
+    pourquoi: "Une clé USB peut introduire un logiciel malveillant ou servir à voler des données. Sans ce module, le serveur ne peut plus lire les supports de stockage USB."
+    attendu:
+      - "blacklist usb_storage"
+      - "install usb_storage /bin/false"
+    corriger: false
+    justification: ""
+
+  # --- Partitions et montage ---
+  "1.1.2.1.1":
+    # tmpfs ou partition séparée, les deux sont conformes.
+    # tmp.mount : état donné par systemctl is-enabled (ex. generated), tout sauf masked ou disabled.
+    titre: "Monter /tmp en tmpfs ou sur une partition séparée"
+    niveau: L1
+    pourquoi: "Tout le monde peut écrire dans /tmp. L'isoler permet de lui appliquer des options de montage plus strictes et évite qu'il remplisse le disque système."
+    attendu:
+      - "target=/tmp"
+      - "monte=oui"
+      - "tmp.mount!=masked"
+      - "tmp.mount!=disabled"
+    corriger: false
+    justification: ""
+  "1.1.2.1.2":
+    # S'applique seulement si /tmp est un montage séparé.
+    titre: "Ajouter l'option nodev sur /tmp"
+    niveau: L1
+    pourquoi: "Un fichier de périphérique créé dans /tmp pourrait donner un accès direct au matériel. Cette option rend ces fichiers inutilisables."
+    attendu:
+      - "target=/tmp"
+      - "option=nodev"
+    corriger: false
+    justification: ""
+  "1.1.2.1.3":
+    # S'applique seulement si /tmp est un montage séparé.
+    titre: "Ajouter l'option nosuid sur /tmp"
+    niveau: L1
+    pourquoi: "Un programme SUID déposé dans /tmp pourrait servir à obtenir les droits root. Avec nosuid, le bit SUID y est ignoré."
+    attendu:
+      - "target=/tmp"
+      - "option=nosuid"
+    corriger: false
+    justification: ""
+  "1.1.2.1.4":
+    # S'applique seulement si /tmp est un montage séparé.
+    titre: "Ajouter l'option noexec sur /tmp"
+    niveau: L1
+    pourquoi: "Les attaquants déposent souvent leurs programmes dans /tmp car tout le monde peut y écrire. Cette option empêche de les lancer directement."
+    attendu:
+      - "target=/tmp"
+      - "option=noexec"
+    corriger: false
+    justification: ""
+  "1.1.2.2.1":
+    # tmpfs ou partition séparée, les deux sont conformes.
+    titre: "Monter /dev/shm en tmpfs ou sur une partition séparée"
+    niveau: L1
+    pourquoi: "/dev/shm est une zone de mémoire partagée où tout le monde peut écrire. En faire un montage à part permet de la restreindre."
+    attendu:
+      - "target=/dev/shm"
+      - "monte=oui"
+    corriger: false
+    justification: ""
+  "1.1.2.2.2":
+    # S'applique seulement si /dev/shm est un montage séparé.
+    titre: "Ajouter l'option nodev sur /dev/shm"
+    niveau: L1
+    pourquoi: "La mémoire partagée n'a pas à contenir de fichiers de périphérique. Les bloquer évite un accès détourné au matériel."
+    attendu:
+      - "target=/dev/shm"
+      - "option=nodev"
+    corriger: false
+    justification: ""
+  "1.1.2.2.3":
+    # S'applique seulement si /dev/shm est un montage séparé.
+    titre: "Ajouter l'option nosuid sur /dev/shm"
+    niveau: L1
+    pourquoi: "Cette option empêche un programme placé en mémoire partagée de s'exécuter avec les droits d'un autre utilisateur, comme root."
+    attendu:
+      - "target=/dev/shm"
+      - "option=nosuid"
+    corriger: false
+    justification: ""
+  "1.1.2.2.4":
+    # S'applique seulement si /dev/shm est un montage séparé.
+    titre: "Ajouter l'option noexec sur /dev/shm"
+    niveau: L1
+    pourquoi: "Un programme lancé depuis la mémoire partagée ne laisse pas de trace sur le disque. Interdire l'exécution complique ce type d'attaque."
+    attendu:
+      - "target=/dev/shm"
+      - "option=noexec"
+    corriger: false
+    justification: ""
+
+  # --- Mises à jour ---
+  "1.2.2.1":
+    # Vérification à la main (Manual dans le CIS) : apt update, puis apt -s upgrade.
+    titre: "Installer les mises à jour et les correctifs de sécurité"
+    niveau: L1
+    pourquoi: "Les failles corrigées sont connues publiquement, donc faciles à exploiter sur un système en retard. Certains correctifs ne s'appliquent qu'après un redémarrage."
+    attendu:
+      - "paquets_a_mettre_a_jour=0"
+      - "/var/run/reboot-required=absent"
+    corriger: false
+    justification: ""
+
+  # --- AppArmor ---
+  "1.3.1.1":
+    titre: "Installer les paquets AppArmor"
+    niveau: L1
+    pourquoi: "AppArmor limite ce que chaque programme a le droit de faire, en plus des permissions classiques. Ses outils servent à gérer les profils."
+    attendu:
+      - "apparmor=installed"
+      - "apparmor-utils=installed"
+    corriger: false
+    justification: ""
+  "1.3.1.2":
+    # profils_charges : tout nombre supérieur à 0 est accepté.
+    # Si /etc/default/grub.d/apparmor.cfg n'existe pas, c'est conforme.
+    titre: "Activer AppArmor"
+    niveau: L1
+    pourquoi: "AppArmor ne protège rien s'il est arrêté ou sans profil chargé. Actif, il limite les dégâts si un service est piraté."
+    attendu:
+      - "apparmor.service=enabled"
+      - "apparmor.service=active"
+      - "profils_charges>=1"
+      - "apparmor=0 absent de /boot/grub/grub.cfg"
+      - "apparmor=0 absent de /etc/default/grub.d/apparmor.cfg"
+    corriger: false
+    justification: ""
+
+  # --- GRUB ---
+  "1.4.1":
+    # <username> est à remplacer par le nom choisi, identique sur les deux lignes.
+    # La deuxième valeur est le début de la ligne : le reste (itérations, sel, hash) est propre au serveur.
+    titre: "Protéger GRUB par un mot de passe"
+    niveau: L1
+    pourquoi: "Sans mot de passe, une personne ayant accès à la console peut modifier les options de démarrage, par exemple pour couper AppArmor."
+    attendu:
+      - "set superusers=\"<username>\""
+      - "password_pbkdf2 <username> grub.pbkdf2.sha512"
+    corriger: false
+    justification: ""
+  "1.4.2":
+    # Fichier : /boot/grub/grub.cfg
+    titre: "Restreindre l'accès au fichier de configuration de GRUB"
+    niveau: L1
+    pourquoi: "Ce fichier contient les options de démarrage et le hash du mot de passe GRUB. Seul root doit pouvoir le lire et le modifier."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0600"
+      - "owner=root"
+      - "group=root"
+    corriger: false
+    justification: ""
+
+  # --- Paramètres du noyau ---
+  # La valeur doit être active (sysctl) ET écrite dans un fichier lu par systemd-sysctl.
+  "1.5.1":
+    titre: "Protéger la création de liens physiques"
+    niveau: L1
+    pourquoi: "Un utilisateur pourrait créer un lien vers un fichier sensible pour piéger un programme privilégié. Ce réglage l'empêche de lier des fichiers qui ne lui appartiennent pas."
+    attendu:
+      - "fs.protected_hardlinks = 1"
+    corriger: false
+    justification: ""
+  "1.5.3":
+    # Plusieurs valeurs acceptées : 1, 2 ou 3 (1 est l'exemple du CIS).
+    # Le CIS signale que 2 bloque la CVE-2026-46333 sur un système non corrigé.
+    titre: "Limiter l'espionnage entre processus (ptrace)"
+    niveau: L1
+    pourquoi: "ptrace permet de lire la mémoire d'un autre processus, donc d'y voler des mots de passe ou des clés. Le limiter freine un attaquant qui contrôle déjà un programme."
+    attendu:
+      - "kernel.yama.ptrace_scope = 1"
+    corriger: false
+    justification: ""
+  "1.5.4":
+    titre: "Interdire les vidages mémoire des programmes SUID"
+    niveau: L1
+    pourquoi: "Quand un programme plante, une copie de sa mémoire peut être écrite sur le disque. Pour un programme privilégié, elle pourrait révéler des mots de passe ou des clés."
+    attendu:
+      - "fs.suid_dumpable = 0"
+    corriger: false
+    justification: ""
+  "1.5.5":
+    titre: "Réserver les messages du noyau aux administrateurs"
+    niveau: L1
+    pourquoi: "Les messages du noyau donnent des détails utiles pour préparer une attaque. Un utilisateur ordinaire n'a pas besoin de les lire."
+    attendu:
+      - "kernel.dmesg_restrict = 1"
+    corriger: false
+    justification: ""
+  "1.5.8":
+    # Plusieurs valeurs acceptées : 1 ou 2 (2 est l'exemple du CIS, et le plus strict).
+    titre: "Masquer les adresses mémoire du noyau"
+    niveau: L1
+    pourquoi: "Connaître les adresses du noyau aide à construire une attaque contre lui. Les cacher rend cette étape plus difficile."
+    attendu:
+      - "kernel.kptr_restrict = 2"
+    corriger: false
+    justification: ""
+  "1.5.9":
+    titre: "Activer la disposition aléatoire de la mémoire (ASLR)"
+    niveau: L1
+    pourquoi: "L'emplacement des données en mémoire change à chaque lancement. Une attaque qui compte sur une adresse fixe a donc beaucoup moins de chances de marcher."
+    attendu:
+      - "kernel.randomize_va_space = 2"
+    corriger: false
+    justification: ""
+
+  # --- Bannières ---
+  # Contenu (1.6.1 à 1.6.3) : recherche sans tenir compte des majuscules.
+  # « debian » est la valeur de ID= dans /etc/os-release.
+  "1.6.1":
+    # Fichiers : /etc/motd et /etc/motd.d/* (conforme s'ils n'existent pas)
+    # Texte à relire à la main selon la politique du site.
+    titre: "Configurer le message affiché après connexion (/etc/motd)"
+    niveau: L1
+    pourquoi: "Ce message rappelle les règles d'usage aux utilisateurs connectés. Il ne doit pas donner la version du système, utile à un attaquant."
+    attendu:
+      - "absent=\\m"
+      - "absent=\\r"
+      - "absent=\\s"
+      - "absent=\\v"
+      - "absent=debian"
+    corriger: false
+    justification: ""
+  "1.6.2":
+    # Fichiers : /etc/issue, /etc/issue.d/*, /run/issue.d/* et /usr/lib/issue.d/*
+    # Texte à choisir selon la politique du site.
+    titre: "Configurer le message affiché avant connexion locale (/etc/issue)"
+    niveau: L1
+    pourquoi: "Ce message est visible avant même de se connecter. Il doit avertir l'utilisateur sans révéler le système ni sa version."
+    attendu:
+      - "absent=\\m"
+      - "absent=\\r"
+      - "absent=\\s"
+      - "absent=\\v"
+      - "absent=debian"
+    corriger: false
+    justification: ""
+  "1.6.3":
+    # Fichier : /etc/issue.net (peut ne pas exister ; le CIS conseille de le créer)
+    # Texte à relire à la main selon la politique du site.
+    titre: "Configurer le message affiché avant connexion distante (/etc/issue.net)"
+    niveau: L1
+    pourquoi: "Toute personne qui contacte le serveur à distance peut voir ce message. Il doit poser un cadre légal sans aider à repérer les failles du système."
+    attendu:
+      - "absent=\\m"
+      - "absent=\\r"
+      - "absent=\\s"
+      - "absent=\\v"
+      - "absent=debian"
+    corriger: false
+    justification: ""
+  "1.6.6":
+    # ne pas retirer l'exécution des scripts de /etc/update-motd.d
+    # Fichiers : /etc/motd, /run/motd, /usr/lib/motd, leurs dossiers motd.d/* et /etc/update-motd.d/*
+    # Conforme si aucun de ces fichiers n'existe.
+    titre: "Protéger l'accès à /etc/motd"
+    niveau: L1
+    pourquoi: "Si n'importe qui pouvait modifier ce message, il pourrait servir à tromper les utilisateurs."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0644"
+      - "owner=root"
+      - "group=root"
+    corriger: false
+    justification: ""
+  "1.6.7":
+    # Fichiers : /etc/issue, /etc/issue.d/*, /run/issue.d/* et /usr/lib/issue.d/*
+    titre: "Protéger l'accès à /etc/issue"
+    niveau: L1
+    pourquoi: "Seul root doit pouvoir changer ce qui s'affiche avant la connexion locale. Sinon, un attaquant pourrait y mettre de fausses consignes."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0644"
+      - "owner=root"
+      - "group=root"
+    corriger: false
+    justification: ""
+  "1.6.8":
+    # Fichier : /etc/issue.net (peut ne pas exister ; le CIS conseille de le créer)
+    titre: "Protéger l'accès à /etc/issue.net"
+    niveau: L1
+    pourquoi: "Ce message est montré aux personnes qui se connectent à distance. Le protéger évite qu'il soit remplacé par un texte trompeur."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0644"
+      - "owner=root"
+      - "group=root"
+    corriger: false
+    justification: ""
+
+  # --- Fichiers sensibles ---
+  "7.1.1":
+    titre: "Protéger l'accès à /etc/passwd"
+    niveau: L1
+    pourquoi: "Ce fichier liste tous les comptes. S'il était modifiable par tous, un utilisateur pourrait se donner les droits root."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0644"
+      - "owner=root"
+      - "group=root"
+    corriger: false
+    justification: ""
+  "7.1.2":
+    titre: "Protéger l'accès à /etc/passwd-"
+    niveau: L1
+    pourquoi: "C'est la copie de sauvegarde de la liste des comptes. Si elle est falsifiée, une restauration remettrait de mauvais comptes en place."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0644"
+      - "owner=root"
+      - "group=root"
+    corriger: false
+    justification: ""
+  "7.1.3":
+    titre: "Protéger l'accès à /etc/group"
+    niveau: L1
+    pourquoi: "Ce fichier définit les membres de chaque groupe. Un utilisateur qui pourrait l'écrire s'ajouterait à un groupe privilégié."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0644"
+      - "owner=root"
+      - "group=root"
+    corriger: false
+    justification: ""
+  "7.1.4":
+    titre: "Protéger l'accès à /etc/group-"
+    niveau: L1
+    pourquoi: "Cette sauvegarde de la liste des groupes doit être aussi bien protégée que l'original, pour rester fiable en cas de restauration."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0644"
+      - "owner=root"
+      - "group=root"
+    corriger: false
+    justification: ""
+  "7.1.5":
+    # group root aussi accepté
+    titre: "Protéger l'accès à /etc/shadow"
+    niveau: L1
+    pourquoi: "Ce fichier contient les mots de passe hachés. Celui qui peut le lire peut essayer de les casser tranquillement sur sa propre machine."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0640"
+      - "owner=root"
+      - "group=shadow"
+    corriger: false
+    justification: ""
+  "7.1.6":
+    # group root aussi accepté
+    titre: "Protéger l'accès à /etc/shadow-"
+    niveau: L1
+    pourquoi: "Cette sauvegarde contient aussi des mots de passe hachés. La laisser lisible reviendrait à exposer /etc/shadow."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0640"
+      - "owner=root"
+      - "group=shadow"
+    corriger: false
+    justification: ""
+  "7.1.7":
+    # group root aussi accepté
+    # Le fichier peut ne pas exister ; le CIS conseille alors de le créer (grpconv).
+    titre: "Protéger l'accès à /etc/gshadow"
+    niveau: L1
+    pourquoi: "Ce fichier contient les mots de passe hachés et les administrateurs des groupes. Le lire aiderait à prendre le contrôle d'un groupe."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0640"
+      - "owner=root"
+      - "group=shadow"
+    corriger: false
+    justification: ""
+  "7.1.8":
+    # group root aussi accepté
+    # Conforme si le fichier n'existe pas.
+    titre: "Protéger l'accès à /etc/gshadow-"
+    niveau: L1
+    pourquoi: "Cette sauvegarde contient les mêmes secrets que /etc/gshadow. Elle doit donc avoir la même protection."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0640"
+      - "owner=root"
+      - "group=shadow"
+    corriger: false
+    justification: ""
+  "7.1.9":
+    titre: "Protéger l'accès à /etc/shells"
+    niveau: L1
+    pourquoi: "Ce fichier liste les shells de connexion autorisés. Seul root doit pouvoir en ajouter, pour éviter qu'un programme piégé soit accepté."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0644"
+      - "owner=root"
+      - "group=root"
+    corriger: false
+    justification: ""
+  "7.1.10":
+    # Fichiers : /etc/security/opasswd et /etc/security/opasswd.old
+    # Conforme pour chaque fichier qui n'existe pas.
+    titre: "Protéger l'accès à /etc/security/opasswd"
+    niveau: L1
+    pourquoi: "Ce fichier garde les anciens mots de passe des utilisateurs. Ils aident à deviner les nouveaux, donc seul root doit y accéder."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0600"
+      - "owner=root"
+      - "group=root"
+    corriger: false
+    justification: ""
+
+  # --- Fichiers SUID ---
+  "7.1.13":
+    # Vérification à la main (Manual dans le CIS) : le CIS ne fournit pas de liste de référence.
+    # Il faut lister les fichiers, puis confirmer que chacun est légitime et intact.
+    titre: "Contrôler les fichiers SUID et SGID"
+    niveau: L1
+    pourquoi: "Ces programmes s'exécutent avec les droits de leur propriétaire ou de leur groupe, souvent root. Un fichier inconnu ou modifié peut être une porte dérobée."
+    attendu:
+      - "fichiers_suid_non_justifies=0"
+      - "fichiers_sgid_non_justifies=0"
+    corriger: false
+    justification: ""
+
+  # --- Utilisateurs et groupes ---
+  # Chaque valeur est un nombre d'anomalies : 0 veut dire que l'audit ne renvoie rien.
+  "7.2.1":
+    titre: "Stocker les mots de passe dans /etc/shadow"
+    niveau: L1
+    pourquoi: "Tout le monde peut lire /etc/passwd, donc aucun mot de passe haché ne doit s'y trouver. Un « x » indique qu'il est rangé dans /etc/shadow."
+    attendu:
+      - "comptes_sans_x_dans_passwd=0"
+    corriger: false
+    justification: ""
+  "7.2.2":
+    titre: "Interdire les mots de passe vides"
+    niveau: L1
+    pourquoi: "Un compte sans mot de passe est ouvert à n'importe qui. Il faut lui en donner un ou le verrouiller."
+    attendu:
+      - "comptes_mot_de_passe_vide=0"
+    corriger: false
+    justification: ""
+  "7.2.3":
+    titre: "Vérifier que les groupes de /etc/passwd existent dans /etc/group"
+    niveau: L1
+    pourquoi: "Un compte rattaché à un groupe inexistant a des droits mal maîtrisés. Un groupe créé plus tard avec ce numéro lui donnerait des accès imprévus."
+    attendu:
+      - "gid_absents_de_group=0"
+    corriger: false
+    justification: ""
+  "7.2.4":
+    titre: "Garder le groupe shadow vide"
+    niveau: L1
+    pourquoi: "Les membres de ce groupe peuvent lire les mots de passe hachés. Aucun utilisateur ne doit donc en faire partie."
+    attendu:
+      - "membres_du_groupe_shadow=0"
+      - "comptes_avec_shadow_en_groupe_principal=0"
+    corriger: false
+    justification: ""
+  "7.2.5":
+    titre: "Interdire les UID en double"
+    niveau: L1
+    pourquoi: "Pour le système, deux comptes avec le même UID sont la même personne. Ils partagent leurs droits et on ne sait plus qui a fait quoi."
+    attendu:
+      - "uid_en_double=0"
+    corriger: false
+    justification: ""
+  "7.2.6":
+    titre: "Interdire les GID en double"
+    niveau: L1
+    pourquoi: "Deux groupes avec le même GID partagent les mêmes accès aux fichiers. Des utilisateurs peuvent alors obtenir des droits non prévus."
+    attendu:
+      - "gid_en_double=0"
+    corriger: false
+    justification: ""
+  "7.2.7":
+    titre: "Interdire les noms d'utilisateur en double"
+    niveau: L1
+    pourquoi: "Si un nom apparaît deux fois, le système utilise le premier UID trouvé. Un utilisateur peut alors accéder aux fichiers d'un autre."
+    attendu:
+      - "noms_utilisateur_en_double=0"
+    corriger: false
+    justification: ""
+  "7.2.8":
+    titre: "Interdire les noms de groupe en double"
+    niveau: L1
+    pourquoi: "Si deux groupes ont le même nom, seul le premier GID est utilisé. Les droits accordés ne sont alors plus ceux que l'on croit."
+    attendu:
+      - "noms_groupe_en_double=0"
+    corriger: false
+    justification: ""
