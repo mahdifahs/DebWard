@@ -1,1 +1,510 @@
-regles_b: {}
+regles_b:
+  # --- Services serveur (2.1) ---
+  # Conforme si le paquet n'est pas installé (lignes « =not-installed »).
+  # Sinon, seulement si un autre paquet en a besoin : il reste installé, mais ses services
+  # doivent être arrêtés et masqués (lignes « =masked »).
+  "2.1.1":
+    titre: "Ne pas utiliser le service autofs"
+    niveau: L1
+    pourquoi: "autofs monte tout seul des disques ou des partages réseau. Un serveur n'en a pas besoin, et un partage monté sans contrôle peut servir à introduire des fichiers piégés."
+    attendu:
+      - "autofs=not-installed"
+      - "autofs.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.2":
+    # Sur une machine avec bureau GNOME, le paquet est une dépendance : on masque les services sans le supprimer.
+    titre: "Ne pas utiliser le service avahi"
+    niveau: L1
+    pourquoi: "avahi annonce la machine et ses services à tout le réseau local. Cela aide un attaquant à repérer le serveur sans même le scanner."
+    attendu:
+      - "avahi-daemon=not-installed"
+      - "avahi-daemon.socket=masked"
+      - "avahi-daemon.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.3":
+    titre: "Ne pas utiliser de serveur DHCP"
+    niveau: L1
+    pourquoi: "Ce serveur n'a pas à distribuer des adresses IP. Un serveur DHCP en trop peut envoyer de fausses adresses aux machines du réseau et détourner leur trafic."
+    attendu:
+      - "kea=not-installed"
+      - "kea-dhcp4-server.service=masked"
+      - "kea-dhcp6-server.service=masked"
+      - "kea-dhcp-ddns-server.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.4":
+    titre: "Ne pas utiliser de serveur DNS"
+    niveau: L1
+    pourquoi: "Un serveur DNS ouvre le port 53 et peut être utilisé pour amplifier une attaque par déni de service. Ce serveur n'a pas ce rôle."
+    attendu:
+      - "bind9=not-installed"
+      - "named.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.5":
+    titre: "Ne pas utiliser dnsmasq"
+    niveau: L1
+    pourquoi: "dnsmasq fait à la fois DNS et DHCP. S'il tourne sans raison, il ajoute des ports ouverts et des failles possibles."
+    attendu:
+      - "dnsmasq=not-installed"
+      - "dnsmasq.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.6":
+    titre: "Ne pas utiliser de serveur FTP"
+    niveau: L1
+    pourquoi: "FTP envoie l'identifiant et le mot de passe en clair sur le réseau. N'importe qui sur le chemin peut les lire. Pour transférer des fichiers, on utilise SFTP, qui passe par SSH."
+    attendu:
+      - "vsftpd=not-installed"
+      - "vsftpd.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.7":
+    titre: "Ne pas utiliser de serveur LDAP"
+    niveau: L1
+    pourquoi: "Un annuaire LDAP contient des comptes et des informations sur les utilisateurs. S'il n'est pas utile ici, il ne fait qu'offrir une cible de plus."
+    attendu:
+      - "slapd=not-installed"
+      - "slapd.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.8":
+    titre: "Ne pas utiliser de serveur de messagerie IMAP ou POP3"
+    niveau: L1
+    pourquoi: "Ce serveur ne stocke pas de courrier. Un service IMAP ou POP3 inutile ouvre des ports qui peuvent subir des attaques par mot de passe."
+    attendu:
+      - "dovecot-imapd=not-installed"
+      - "dovecot-pop3d=not-installed"
+      - "dovecot.socket=masked"
+      - "dovecot.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.9":
+    titre: "Ne pas utiliser de serveur NFS"
+    niveau: L1
+    pourquoi: "NFS partage des dossiers sur le réseau. Mal configuré, il laisse une autre machine lire ou modifier les fichiers du serveur."
+    attendu:
+      - "nfs-kernel-server=not-installed"
+      - "nfs-server.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.10":
+    titre: "Ne pas utiliser de serveur NIS"
+    niveau: L1
+    pourquoi: "NIS est un ancien système de partage de comptes, sans chiffrement. Il peut laisser fuiter la liste des utilisateurs et leurs mots de passe hachés."
+    attendu:
+      - "ypserv=not-installed"
+      - "ypserv.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.11":
+    # Sur une machine avec bureau GNOME, le paquet est une dépendance : on masque les services sans le supprimer.
+    titre: "Ne pas utiliser de serveur d'impression"
+    niveau: L1
+    pourquoi: "Ce serveur n'imprime rien. CUPS écoute sur le réseau et a déjà eu des failles graves, donc mieux vaut le couper."
+    attendu:
+      - "cups=not-installed"
+      - "cups.socket=masked"
+      - "cups.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.12":
+    titre: "Ne pas utiliser rpcbind"
+    niveau: L1
+    pourquoi: "rpcbind écoute sur le port 111 et indique quels services RPC tournent. Il donne des informations à un attaquant et ne sert qu'avec NFS, qui n'est pas utilisé ici."
+    attendu:
+      - "rpcbind=not-installed"
+      - "rpcbind.socket=masked"
+      - "rpcbind.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.13":
+    titre: "Ne pas utiliser le service rsync"
+    niveau: L1
+    pourquoi: "Le service rsync transfère des fichiers sans chiffrement. S'il tourne sans besoin, il peut exposer des données du serveur."
+    attendu:
+      - "rsync=not-installed"
+      - "rsync.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.14":
+    titre: "Ne pas utiliser de serveur Samba"
+    niveau: L1
+    pourquoi: "Samba partage des dossiers avec des machines Windows. Ce serveur n'en a pas besoin, et ce service a déjà été la cible d'attaques connues."
+    attendu:
+      - "samba=not-installed"
+      - "smbd.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.15":
+    titre: "Ne pas utiliser de serveur SNMP"
+    niveau: L1
+    pourquoi: "SNMP donne beaucoup d'informations sur la machine. Avec les anciennes versions, le mot de passe circule en clair et vaut souvent « public »."
+    attendu:
+      - "snmpd=not-installed"
+      - "snmpd.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.16":
+    titre: "Ne pas utiliser de serveur telnet"
+    niveau: L1
+    pourquoi: "Telnet sert à se connecter à distance, mais tout passe en clair, mot de passe compris. SSH fait la même chose en chiffrant."
+    attendu:
+      - "telnetd=not-installed"
+      - "telnetd-ssl=not-installed"
+      - "inetutils-inetd.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.17":
+    titre: "Ne pas utiliser de serveur TFTP"
+    niveau: L1
+    pourquoi: "TFTP transfère des fichiers sans demander de mot de passe. N'importe qui sur le réseau pourrait récupérer ou déposer des fichiers."
+    attendu:
+      - "tftpd-hpa=not-installed"
+      - "tftpd-hpa.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.18":
+    titre: "Ne pas utiliser de proxy web"
+    niveau: L1
+    pourquoi: "Un proxy mal réglé peut servir de relais à un attaquant pour cacher son adresse. Ce serveur n'a pas ce rôle."
+    attendu:
+      - "squid=not-installed"
+      - "squid.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.19":
+    titre: "Ne pas utiliser de serveur web"
+    niveau: L1
+    pourquoi: "Ce serveur n'héberge pas de site. Un serveur web inutile ouvre les ports 80 et 443 et ajoute ses propres failles."
+    attendu:
+      - "apache2=not-installed"
+      - "nginx=not-installed"
+      - "apache2.socket=masked"
+      - "apache2.service=masked"
+      - "nginx.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.20":
+    titre: "Ne pas utiliser xinetd"
+    niveau: L1
+    pourquoi: "xinetd lance d'anciens services réseau à la demande, dont certains passent en clair. Aucun n'est utile ici."
+    attendu:
+      - "xinetd=not-installed"
+      - "xinetd.service=masked"
+    corriger: false
+    justification: ""
+  "2.1.22":
+    # Conforme aussi si aucun serveur de courrier (postfix, exim...) n'est installé.
+    # Ports à vérifier : 25, 465 et 587.
+    titre: "Limiter le serveur de courrier à la machine elle-même"
+    niveau: L1
+    pourquoi: "Le serveur de courrier sert seulement à envoyer les messages du système. S'il écoute sur le réseau, il peut être utilisé pour envoyer du spam."
+    attendu:
+      - "inet_interfaces = loopback-only"
+      - "ports_courrier_ouverts_hors_loopback=0"
+    corriger: false
+    justification: ""
+
+  # --- Synchronisation de l'heure (2.3) ---
+  # On garde systemd-timesyncd : il ne fait que demander l'heure et n'ouvre aucun port.
+  "2.3.1.1":
+    titre: "Utiliser un seul service de synchronisation de l'heure"
+    niveau: L1
+    pourquoi: "Deux services qui règlent l'heure en même temps se contredisent. Une heure fausse rend les journaux inutilisables pour retracer une attaque."
+    attendu:
+      - "systemd-timesyncd=installed"
+      - "chrony=not-installed"
+    corriger: false
+    justification: ""
+  "2.3.2.1":
+    # Serveurs choisis : pool NTP français, avec le pool Debian en secours.
+    titre: "Configurer les serveurs de temps de systemd-timesyncd"
+    niveau: L1
+    pourquoi: "Il faut prendre l'heure à des sources connues. Une source inconnue pourrait donner une fausse heure et brouiller les journaux."
+    attendu:
+      - "NTP=0.fr.pool.ntp.org 1.fr.pool.ntp.org"
+      - "FallbackNTP=0.debian.pool.ntp.org 1.debian.pool.ntp.org"
+    corriger: false
+    justification: ""
+  "2.3.2.2":
+    titre: "Activer et démarrer systemd-timesyncd"
+    niveau: L1
+    pourquoi: "Une configuration ne sert à rien si le service est arrêté. Il doit tourner pour garder l'heure juste en permanence."
+    attendu:
+      - "systemd-timesyncd.service=enabled"
+      - "systemd-timesyncd.service=active"
+    corriger: false
+    justification: ""
+
+  # --- Pare-feu UFW (4.1) ---
+  "4.1.1":
+    titre: "Installer UFW"
+    niveau: L1
+    pourquoi: "Sans pare-feu, tous les services qui écoutent sont joignables depuis le réseau. UFW permet de choisir simplement ce qui passe."
+    attendu:
+      - "ufw=installed"
+    corriger: false
+    justification: ""
+  "4.1.2":
+    # Le port SSH (22/tcp) doit être autorisé avant l'activation, sinon on perd l'accès au serveur.
+    titre: "Activer le service UFW"
+    niveau: L1
+    pourquoi: "Un pare-feu installé mais arrêté ne bloque rien. Il doit être actif et redémarrer avec la machine."
+    attendu:
+      - "ufw.service=enabled"
+      - "ufw.service=active"
+      - "Status: active"
+    corriger: false
+    justification: ""
+  "4.1.3":
+    titre: "Bloquer par défaut le trafic entrant"
+    niveau: L1
+    pourquoi: "Avec un refus par défaut, seul ce qu'on autorise exprès peut entrer. Un service lancé par erreur reste invisible depuis l'extérieur."
+    attendu:
+      - "Default: deny (incoming)"
+    corriger: false
+    justification: ""
+  "4.1.5":
+    # « disabled (routed) » est aussi conforme : le serveur ne fait pas routeur.
+    titre: "Bloquer par défaut le trafic routé"
+    niveau: L1
+    pourquoi: "Le serveur ne doit pas faire passer le trafic d'une machine à une autre. S'il le faisait, un attaquant pourrait s'en servir comme passerelle vers d'autres réseaux."
+    attendu:
+      - "Default: deny (routed)"
+    corriger: false
+    justification: ""
+
+  # --- Serveur SSH (5.1) ---
+  # Les valeurs sont lues dans la configuration effective : sudo sshd -T.
+  "5.1.1":
+    # Vérifié aussi sur les fichiers .conf de /etc/ssh/sshd_config.d/
+    titre: "Protéger l'accès à /etc/ssh/sshd_config"
+    niveau: L1
+    pourquoi: "Ce fichier règle toute la sécurité de SSH. Si un simple utilisateur pouvait le modifier, il pourrait par exemple autoriser root à se connecter."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0600"
+      - "owner=root"
+      - "group=root"
+    corriger: false
+    justification: ""
+  "5.1.2":
+    titre: "Protéger l'accès au dossier /etc/ssh/sshd_config.d/"
+    niveau: L1
+    pourquoi: "Les fichiers de ce dossier sont lus avant sshd_config et prennent le dessus. Quelqu'un qui peut y écrire peut changer la configuration de SSH."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0700"
+      - "owner=root"
+      - "group=root"
+    corriger: false
+    justification: ""
+  "5.1.3":
+    titre: "Protéger les clés privées du serveur SSH"
+    niveau: L1
+    pourquoi: "Ces clés prouvent l'identité du serveur. Avec une copie, un attaquant pourrait se faire passer pour lui et intercepter les connexions."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0600"
+      - "owner=root"
+      - "group=root"
+    corriger: false
+    justification: ""
+  "5.1.4":
+    titre: "Protéger les clés publiques du serveur SSH"
+    niveau: L1
+    pourquoi: "Tout le monde peut lire ces clés, mais personne ne doit pouvoir les remplacer. Une fausse clé publique tromperait les clients."
+    attendu:
+      # mode maximal, plus strict accepté
+      - "mode=0644"
+      - "owner=root"
+      - "group=root"
+    corriger: false
+    justification: ""
+  "5.1.5":
+    # <utilisateur> : le compte d'administration du serveur.
+    titre: "Limiter les comptes autorisés à se connecter en SSH"
+    niveau: L1
+    pourquoi: "Seuls les comptes listés peuvent se connecter. Les autres comptes du système sont refusés, même si on devine leur mot de passe."
+    attendu:
+      - "allowusers <utilisateur>"
+    corriger: false
+    justification: ""
+  "5.1.6":
+    titre: "Afficher une bannière avant la connexion SSH"
+    niveau: L1
+    pourquoi: "La bannière prévient que l'accès est réservé et surveillé. Elle ne doit pas indiquer le système ni sa version."
+    attendu:
+      - "banner /etc/issue.net"
+    corriger: false
+    justification: ""
+  "5.1.7":
+    # Aucun de ces chiffrements ne doit apparaître sur la ligne « ciphers ».
+    titre: "Retirer les chiffrements faibles de SSH"
+    niveau: L1
+    pourquoi: "Ces anciens algorithmes ont des faiblesses connues. Les retirer oblige le client à utiliser un chiffrement solide."
+    attendu:
+      - "absent=3des-cbc"
+      - "absent=blowfish-cbc"
+      - "absent=cast128-cbc"
+      - "absent=aes128-cbc"
+      - "absent=aes192-cbc"
+      - "absent=aes256-cbc"
+      - "absent=arcfour"
+      - "absent=arcfour128"
+      - "absent=arcfour256"
+      - "absent=rijndael-cbc@lysator.liu.se"
+    corriger: false
+    justification: ""
+  "5.1.8":
+    # Les deux valeurs doivent être supérieures à 0.
+    titre: "Fermer les sessions SSH qui ne répondent plus"
+    niveau: L1
+    pourquoi: "Une session restée ouverte sur un poste abandonné peut être reprise par quelqu'un d'autre. Le serveur vérifie que le client répond et coupe sinon."
+    attendu:
+      - "clientaliveinterval 15"
+      - "clientalivecountmax 3"
+    corriger: false
+    justification: ""
+  "5.1.9":
+    titre: "Interdire les redirections dans SSH"
+    niveau: L1
+    pourquoi: "Les redirections permettent de faire passer d'autres connexions dans le tunnel SSH. Un attaquant pourrait s'en servir pour contourner le pare-feu."
+    attendu:
+      - "disableforwarding yes"
+    corriger: false
+    justification: ""
+  "5.1.10":
+    titre: "Désactiver l'authentification GSSAPI"
+    niveau: L1
+    pourquoi: "GSSAPI sert avec Kerberos, qui n'est pas utilisé ici. Une méthode de connexion inutile est une porte de plus à surveiller."
+    attendu:
+      - "gssapiauthentication no"
+    corriger: false
+    justification: ""
+  "5.1.11":
+    titre: "Désactiver l'authentification par machine"
+    niveau: L1
+    pourquoi: "Cette méthode fait confiance à une machine plutôt qu'à une personne. Il suffit alors de prendre le contrôle de cette machine pour entrer."
+    attendu:
+      - "hostbasedauthentication no"
+    corriger: false
+    justification: ""
+  "5.1.12":
+    titre: "Ignorer les fichiers .rhosts"
+    niveau: L1
+    pourquoi: "Les fichiers .rhosts permettent d'entrer sans mot de passe depuis certaines machines. C'est une ancienne méthode, facile à abuser."
+    attendu:
+      - "ignorerhosts yes"
+    corriger: false
+    justification: ""
+  "5.1.13":
+    # Aucun de ces algorithmes ne doit apparaître sur la ligne « kexalgorithms ».
+    titre: "Retirer les échanges de clés faibles de SSH"
+    niveau: L1
+    pourquoi: "L'échange de clés crée le secret qui chiffre la session. Avec SHA-1 ou un petit groupe Diffie-Hellman, ce secret est moins bien protégé."
+    attendu:
+      - "absent=diffie-hellman-group1-sha1"
+      - "absent=diffie-hellman-group14-sha1"
+      - "absent=diffie-hellman-group-exchange-sha1"
+    corriger: false
+    justification: ""
+  "5.1.15":
+    # Valeur entre 1 et 60 secondes.
+    titre: "Limiter le temps pour se connecter en SSH"
+    niveau: L1
+    pourquoi: "Chaque connexion en attente occupe le serveur. Un délai court empêche de le saturer avec des connexions laissées ouvertes."
+    attendu:
+      - "logingracetime 60"
+    corriger: false
+    justification: ""
+  "5.1.16":
+    # INFO est aussi accepté.
+    titre: "Régler le niveau de journalisation de SSH"
+    niveau: L1
+    pourquoi: "Les journaux montrent qui s'est connecté et qui a échoué. C'est grâce à eux qu'on repère une attaque par force brute."
+    attendu:
+      - "loglevel VERBOSE"
+    corriger: false
+    justification: ""
+  "5.1.17":
+    # Aucun de ces MAC ne doit apparaître sur la ligne « macs ».
+    titre: "Retirer les contrôles d'intégrité faibles de SSH"
+    niveau: L1
+    pourquoi: "Le MAC vérifie que les messages n'ont pas été modifiés en route. Avec MD5 ou un MAC trop court, cette vérification n'est plus fiable."
+    attendu:
+      - "absent=hmac-md5"
+      - "absent=hmac-md5-96"
+      - "absent=hmac-ripemd160"
+      - "absent=hmac-sha1-96"
+      - "absent=umac-64@openssh.com"
+      - "absent=hmac-md5-etm@openssh.com"
+      - "absent=hmac-md5-96-etm@openssh.com"
+      - "absent=hmac-ripemd160-etm@openssh.com"
+      - "absent=hmac-sha1-96-etm@openssh.com"
+      - "absent=umac-64-etm@openssh.com"
+      - "absent=umac-128-etm@openssh.com"
+    corriger: false
+    justification: ""
+  "5.1.18":
+    # Valeur maximale, plus petit accepté.
+    titre: "Limiter le nombre d'essais de mot de passe par connexion SSH"
+    niveau: L1
+    pourquoi: "Après quatre échecs, la connexion est coupée. Une attaque par force brute avance beaucoup plus lentement et laisse plus de traces dans les journaux."
+    attendu:
+      - "maxauthtries 4"
+    corriger: false
+    justification: ""
+  "5.1.19":
+    # Valeur maximale, plus petit accepté.
+    titre: "Limiter le nombre de sessions par connexion SSH"
+    niveau: L1
+    pourquoi: "Une seule connexion peut ouvrir plusieurs sessions. Fixer une limite évite qu'un utilisateur épuise les ressources du serveur."
+    attendu:
+      - "maxsessions 10"
+    corriger: false
+    justification: ""
+  "5.1.20":
+    # Valeurs maximales, plus strict accepté.
+    titre: "Limiter les connexions SSH en attente"
+    niveau: L1
+    pourquoi: "Au-delà de 10 connexions non authentifiées, le serveur commence à en refuser, et toutes au-delà de 60. Cela protège contre une saturation volontaire."
+    attendu:
+      - "maxstartups 10:30:60"
+    corriger: false
+    justification: ""
+  "5.1.21":
+    titre: "Interdire les mots de passe vides en SSH"
+    niveau: L1
+    pourquoi: "Un compte sans mot de passe serait ouvert à n'importe qui depuis le réseau. SSH doit refuser ce cas."
+    attendu:
+      - "permitemptypasswords no"
+    corriger: false
+    justification: ""
+  "5.1.22":
+    titre: "Interdire la connexion SSH directe de root"
+    niveau: L1
+    pourquoi: "root a tous les droits et tout le monde connaît son nom. Si on le laisse se connecter en SSH, il suffit de deviner son mot de passe, par exemple avec hydra, pour prendre le contrôle du serveur."
+    attendu:
+      - "permitrootlogin no"
+    corriger: false
+    justification: ""
+  "5.1.23":
+    titre: "Interdire aux utilisateurs de modifier leur environnement SSH"
+    niveau: L1
+    pourquoi: "Sinon, un utilisateur pourrait changer des variables comme le chemin des programmes au moment de se connecter, et faire lancer un programme piégé."
+    attendu:
+      - "permituserenvironment no"
+    corriger: false
+    justification: ""
+  "5.1.24":
+    titre: "Activer PAM pour SSH"
+    niveau: L1
+    pourquoi: "PAM applique les règles du système à la connexion SSH, par exemple le blocage après plusieurs échecs ou les règles de mot de passe."
+    attendu:
+      - "usepam yes"
+    corriger: false
+    justification: ""
