@@ -3,8 +3,23 @@
   become: true
   vars_files:
     - regles/partie_a/regles.yml
+    - regles/partie_b/regles.yml
+    - regles/partie_c/regles.yml
   tasks:
     - name: Partie A
+      tags: partie_a
       ansible.builtin.import_role:
         name: partie_a
+        tasks_from: audit
+
+    - name: Partie B
+      tags: partie_b
+      ansible.builtin.import_role:
+        name: partie_b
+        tasks_from: audit
+
+    - name: Partie C
+      tags: partie_c
+      ansible.builtin.import_role:
+        name: partie_c
         tasks_from: audit
