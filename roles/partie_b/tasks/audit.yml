@@ -1,2 +1,1445 @@
 ---
 # Audits de la partie b
+
+# --- Services serveur (2.1) ---
+# Les paquets et les services à vérifier sont lus dans « attendu ».
+# PASS si aucun paquet n'est installé. Sinon, PASS si tous les services sont masqués et arrêtés.
+
+- name: "2.1.1 | Audit | autofs"
+  tags: "2.1.1"
+  block:
+    - name: "2.1.1 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.1'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: autofs_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.1 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.1'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: autofs_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.1 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.1'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.1'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.1 :
+          {{ 'ERROR' if autofs_paquets.rc != 0 or autofs_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(autofs_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(autofs_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.2 | Audit | avahi"
+  tags: "2.1.2"
+  block:
+    - name: "2.1.2 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.2'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: avahi_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.2 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.2'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: avahi_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.2 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.2'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.2'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.2 :
+          {{ 'ERROR' if avahi_paquets.rc != 0 or avahi_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(avahi_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(avahi_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.3 | Audit | dhcp"
+  tags: "2.1.3"
+  block:
+    - name: "2.1.3 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.3'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: dhcp_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.3 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.3'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: dhcp_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.3 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.3'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.3'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.3 :
+          {{ 'ERROR' if dhcp_paquets.rc != 0 or dhcp_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(dhcp_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(dhcp_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.4 | Audit | dns"
+  tags: "2.1.4"
+  block:
+    - name: "2.1.4 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.4'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: dns_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.4 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.4'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: dns_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.4 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.4'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.4'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.4 :
+          {{ 'ERROR' if dns_paquets.rc != 0 or dns_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(dns_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(dns_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.5 | Audit | dnsmasq"
+  tags: "2.1.5"
+  block:
+    - name: "2.1.5 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.5'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: dnsmasq_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.5 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.5'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: dnsmasq_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.5 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.5'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.5'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.5 :
+          {{ 'ERROR' if dnsmasq_paquets.rc != 0 or dnsmasq_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(dnsmasq_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(dnsmasq_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.6 | Audit | ftp"
+  tags: "2.1.6"
+  block:
+    - name: "2.1.6 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.6'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: ftp_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.6 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.6'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: ftp_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.6 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.6'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.6'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.6 :
+          {{ 'ERROR' if ftp_paquets.rc != 0 or ftp_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(ftp_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(ftp_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.7 | Audit | ldap"
+  tags: "2.1.7"
+  block:
+    - name: "2.1.7 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.7'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: ldap_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.7 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.7'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: ldap_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.7 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.7'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.7'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.7 :
+          {{ 'ERROR' if ldap_paquets.rc != 0 or ldap_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(ldap_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(ldap_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.8 | Audit | IMAP et POP3"
+  tags: "2.1.8"
+  block:
+    - name: "2.1.8 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.8'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: imap_pop3_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.8 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.8'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: imap_pop3_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.8 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.8'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.8'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.8 :
+          {{ 'ERROR' if imap_pop3_paquets.rc != 0 or imap_pop3_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(imap_pop3_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(imap_pop3_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.9 | Audit | NFS"
+  tags: "2.1.9"
+  block:
+    - name: "2.1.9 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.9'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: nfs_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.9 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.9'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: nfs_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.9 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.9'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.9'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.9 :
+          {{ 'ERROR' if nfs_paquets.rc != 0 or nfs_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(nfs_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(nfs_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.10 | Audit | NIS"
+  tags: "2.1.10"
+  block:
+    - name: "2.1.10 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.10'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: nis_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.10 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.10'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: nis_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.10 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.10'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.10'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.10 :
+          {{ 'ERROR' if nis_paquets.rc != 0 or nis_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(nis_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(nis_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.11 | Audit | cups"
+  tags: "2.1.11"
+  block:
+    - name: "2.1.11 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.11'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: cups_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.11 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.11'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: cups_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.11 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.11'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.11'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.11 :
+          {{ 'ERROR' if cups_paquets.rc != 0 or cups_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(cups_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(cups_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.12 | Audit | rpcbind"
+  tags: "2.1.12"
+  block:
+    - name: "2.1.12 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.12'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: rpcbind_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.12 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.12'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: rpcbind_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.12 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.12'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.12'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.12 :
+          {{ 'ERROR' if rpcbind_paquets.rc != 0 or rpcbind_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(rpcbind_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(rpcbind_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.13 | Audit | rsync"
+  tags: "2.1.13"
+  block:
+    - name: "2.1.13 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.13'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: rsync_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.13 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.13'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: rsync_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.13 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.13'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.13'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.13 :
+          {{ 'ERROR' if rsync_paquets.rc != 0 or rsync_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(rsync_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(rsync_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.14 | Audit | samba"
+  tags: "2.1.14"
+  block:
+    - name: "2.1.14 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.14'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: samba_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.14 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.14'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: samba_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.14 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.14'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.14'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.14 :
+          {{ 'ERROR' if samba_paquets.rc != 0 or samba_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(samba_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(samba_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.15 | Audit | SNMP"
+  tags: "2.1.15"
+  block:
+    - name: "2.1.15 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.15'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: snmp_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.15 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.15'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: snmp_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.15 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.15'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.15'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.15 :
+          {{ 'ERROR' if snmp_paquets.rc != 0 or snmp_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(snmp_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(snmp_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.16 | Audit | telnet"
+  tags: "2.1.16"
+  block:
+    - name: "2.1.16 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.16'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: telnet_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.16 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.16'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: telnet_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.16 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.16'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.16'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.16 :
+          {{ 'ERROR' if telnet_paquets.rc != 0 or telnet_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(telnet_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(telnet_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.17 | Audit | TFTP"
+  tags: "2.1.17"
+  block:
+    - name: "2.1.17 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.17'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: tftp_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.17 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.17'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: tftp_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.17 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.17'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.17'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.17 :
+          {{ 'ERROR' if tftp_paquets.rc != 0 or tftp_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(tftp_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(tftp_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.18 | Audit | proxy web"
+  tags: "2.1.18"
+  block:
+    - name: "2.1.18 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.18'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: proxy_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.18 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.18'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: proxy_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.18 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.18'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.18'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.18 :
+          {{ 'ERROR' if proxy_paquets.rc != 0 or proxy_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(proxy_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(proxy_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.19 | Audit | serveur web"
+  tags: "2.1.19"
+  block:
+    - name: "2.1.19 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.19'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: web_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.19 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.19'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: web_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.19 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.19'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.19'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.19 :
+          {{ 'ERROR' if web_paquets.rc != 0 or web_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(web_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(web_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.20 | Audit | xinetd"
+  tags: "2.1.20"
+  block:
+    - name: "2.1.20 | Vérifier si les paquets sont installés"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.1.20'].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: xinetd_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.20 | Lire l'état des services"
+      # Un service qui n'existe pas compte comme masqué : il ne peut pas démarrer.
+      ansible.builtin.shell: |
+        for u in {{ regles_b['2.1.20'].attendu | select('search', '[.](service|socket)=') | map('regex_replace', '=.*', '') | join(' ') }}; do
+          etat=$(systemctl is-enabled "$u" 2>/dev/null)
+          case "$etat" in ""|not-found) etat=masked ;; esac
+          if systemctl is-active --quiet "$u"; then etat=active; fi
+          echo "$u=$etat"
+        done
+      register: xinetd_services
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.20 | Résultat"
+      vars:
+        paquets_attendus: "{{ regles_b['2.1.20'].attendu | select('search', '=not-installed$') | list }}"
+        services_attendus: "{{ regles_b['2.1.20'].attendu | select('search', '=masked$') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.20 :
+          {{ 'ERROR' if xinetd_paquets.rc != 0 or xinetd_services.rc != 0
+             else 'PASS' if paquets_attendus is subset(xinetd_paquets.stdout_lines)
+             else 'PASS' if services_attendus is subset(xinetd_services.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.1.22 | Audit | serveur de courrier en local"
+  tags: "2.1.22"
+  block:
+    - name: "2.1.22 | Lire la configuration de postfix et les ports de courrier ouverts"
+      # Ports de courrier : 25, 465 et 587. Ceux qui écoutent sur 127.0.0.1 ou ::1 sont acceptés.
+      ansible.builtin.shell: |
+        if command -v postconf >/dev/null; then
+          echo "inet_interfaces = $(postconf -h inet_interfaces)"
+        else
+          echo "postfix=absent"
+        fi
+        n=$(ss -lntH | awk '$4 ~ /:(25|465|587)$/ && $4 !~ /^(127\.|\[::1\])/' | wc -l)
+        echo "ports_courrier_ouverts_hors_loopback=$n"
+      register: courrier_config
+      changed_when: false
+      failed_when: false
+
+    - name: "2.1.22 | Résultat"
+      vars:
+        attendu: "{{ regles_b['2.1.22'].attendu }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.1.22 :
+          {{ 'ERROR' if courrier_config.rc != 0
+             else 'FAIL' if attendu[1] not in courrier_config.stdout_lines
+             else 'PASS' if 'postfix=absent' in courrier_config.stdout_lines
+             else 'PASS' if attendu[0] in courrier_config.stdout_lines
+             else 'FAIL' }}
+
+# --- Synchronisation de l'heure (2.3) ---
+
+- name: "2.3.1.1 | Audit | un seul service de temps"
+  tags: "2.3.1.1"
+  block:
+    - name: "2.3.1.1 | Vérifier les paquets de synchronisation de l'heure"
+      ansible.builtin.shell: |
+        for p in {{ regles_b['2.3.1.1'].attendu | map('regex_replace', '=.*', '') | join(' ') }}; do
+          if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+            echo "$p=installed"
+          else
+            echo "$p=not-installed"
+          fi
+        done
+      register: temps_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "2.3.1.1 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          2.3.1.1 :
+          {{ 'ERROR' if temps_paquets.rc != 0
+             else 'PASS' if regles_b['2.3.1.1'].attendu is subset(temps_paquets.stdout_lines)
+             else 'FAIL' }}
+
+- name: "2.3.2.1 | Audit | serveurs de temps"
+  tags: "2.3.2.1"
+  block:
+    - name: "2.3.2.1 | Lire la configuration complète de timesyncd"
+      # cat-config affiche le fichier principal puis les fichiers du dossier timesyncd.conf.d
+      ansible.builtin.command: systemd-analyze cat-config systemd/timesyncd.conf
+      register: timesyncd_config
+      changed_when: false
+      failed_when: false
+
+    - name: "2.3.2.1 | Résultat"
+      vars:
+        lignes: "{{ timesyncd_config.stdout_lines | map('trim') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          2.3.2.1 :
+          {{ 'ERROR' if timesyncd_config.rc != 0
+             else 'PASS' if regles_b['2.3.2.1'].attendu is subset(lignes)
+             else 'FAIL' }}
+
+- name: "2.3.2.2 | Audit | timesyncd actif"
+  tags: "2.3.2.2"
+  block:
+    - name: "2.3.2.2 | Lire l'état du service"
+      ansible.builtin.shell: |
+        echo "systemd-timesyncd.service=$(systemctl is-enabled systemd-timesyncd.service 2>/dev/null)"
+        echo "systemd-timesyncd.service=$(systemctl is-active systemd-timesyncd.service 2>/dev/null)"
+      register: timesyncd_etat
+      changed_when: false
+      failed_when: false
+
+    - name: "2.3.2.2 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          2.3.2.2 :
+          {{ 'PASS' if regles_b['2.3.2.2'].attendu is subset(timesyncd_etat.stdout_lines)
+             else 'FAIL' }}
+
+# --- Pare-feu UFW (4.1) ---
+# LC_ALL=C : ufw répond en anglais, même si la machine est en français.
+
+- name: "4.1.1 | Audit | ufw installé"
+  tags: "4.1.1"
+  block:
+    - name: "4.1.1 | Vérifier si ufw est installé"
+      ansible.builtin.shell: |
+        if dpkg-query -W -f='${db:Status-Status}' ufw 2>/dev/null | grep -qx installed; then
+          echo "ufw=installed"
+        else
+          echo "ufw=not-installed"
+        fi
+      register: ufw_paquet
+      changed_when: false
+      failed_when: false
+
+    - name: "4.1.1 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          4.1.1 :
+          {{ 'ERROR' if ufw_paquet.rc != 0
+             else 'PASS' if regles_b['4.1.1'].attendu is subset(ufw_paquet.stdout_lines)
+             else 'FAIL' }}
+
+- name: "4.1.2 | Audit | service ufw"
+  tags: "4.1.2"
+  block:
+    - name: "4.1.2 | Lire l'état du service"
+      ansible.builtin.shell: |
+        echo "ufw.service=$(systemctl is-enabled ufw.service 2>/dev/null)"
+        echo "ufw.service=$(systemctl is-active ufw.service 2>/dev/null)"
+        LC_ALL=C ufw status | head -n 1
+      register: ufw_etat
+      changed_when: false
+      failed_when: false
+
+    - name: "4.1.2 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          4.1.2 :
+          {{ 'PASS' if regles_b['4.1.2'].attendu is subset(ufw_etat.stdout_lines)
+             else 'FAIL' }}
+
+- name: "4.1.3 | Audit | politique entrante"
+  tags: "4.1.3"
+  block:
+    - name: "4.1.3 | Lire les politiques par défaut"
+      ansible.builtin.shell: LC_ALL=C ufw status verbose
+      register: ufw_entrant
+      changed_when: false
+      failed_when: false
+
+    - name: "4.1.3 | Résultat"
+      vars:
+        # La ligne « Default: » contient les trois politiques à la suite : on cherche la nôtre dedans.
+        sortie: "{{ ufw_entrant.stdout }}"
+      ansible.builtin.debug:
+        msg: >-
+          4.1.3 :
+          {{ 'FAIL' if ufw_entrant.rc == 127
+             else 'ERROR' if ufw_entrant.rc != 0
+             else 'PASS' if (regles_b['4.1.3'].attendu[0] | replace('Default: ', '')) in sortie
+             else 'FAIL' }}
+
+- name: "4.1.5 | Audit | politique routée"
+  tags: "4.1.5"
+  block:
+    - name: "4.1.5 | Lire les politiques par défaut"
+      ansible.builtin.shell: LC_ALL=C ufw status verbose
+      register: ufw_route
+      changed_when: false
+      failed_when: false
+
+    - name: "4.1.5 | Résultat"
+      vars:
+        # « disabled (routed) » est accepté : le serveur ne fait pas routeur.
+        sortie: "{{ ufw_route.stdout | replace('disabled (routed)', 'deny (routed)') }}"
+      ansible.builtin.debug:
+        msg: >-
+          4.1.5 :
+          {{ 'FAIL' if ufw_route.rc == 127
+             else 'ERROR' if ufw_route.rc != 0
+             else 'PASS' if (regles_b['4.1.5'].attendu[0] | replace('Default: ', '')) in sortie
+             else 'FAIL' }}
+
+# --- Serveur SSH (5.1) ---
+
+- name: "5.1.1 | Audit | droits de sshd_config"
+  tags: "5.1.1"
+  block:
+    - name: "5.1.1 | Chercher les fichiers aux droits trop larges"
+      # find affiche seulement les fichiers non conformes.
+      # 0177 : tous les droits en plus de 0600. Les .conf de sshd_config.d sont vérifiés aussi.
+      ansible.builtin.command: >-
+        find /etc/ssh/sshd_config /etc/ssh/sshd_config.d -maxdepth 1 -type f '(' -name sshd_config -o -name '*.conf' ')' '(' -perm /0177 -o ! -user root -o ! -group root ')'
+      register: sshd_config_droits
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.1 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.1 :
+          {{ 'ERROR' if sshd_config_droits.rc != 0
+             else 'PASS' if sshd_config_droits.stdout_lines | length == 0
+             else 'FAIL' }}
+
+- name: "5.1.2 | Audit | droits de sshd_config.d"
+  tags: "5.1.2"
+  block:
+    - name: "5.1.2 | Chercher les fichiers aux droits trop larges"
+      # find affiche seulement les fichiers non conformes.
+      # 0077 : tous les droits en plus de 0700.
+      ansible.builtin.command: >-
+        find /etc/ssh/sshd_config.d -maxdepth 0 '(' -perm /0077 -o ! -user root -o ! -group root ')'
+      register: sshd_dossier_droits
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.2 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.2 :
+          {{ 'ERROR' if sshd_dossier_droits.rc != 0
+             else 'PASS' if sshd_dossier_droits.stdout_lines | length == 0
+             else 'FAIL' }}
+
+- name: "5.1.3 | Audit | clés privées"
+  tags: "5.1.3"
+  block:
+    - name: "5.1.3 | Chercher les fichiers aux droits trop larges"
+      # find affiche seulement les fichiers non conformes.
+      # 0177 : tous les droits en plus de 0600.
+      ansible.builtin.command: >-
+        find /etc/ssh -maxdepth 1 -type f -name 'ssh_host_*_key' '(' -perm /0177 -o ! -user root -o ! -group root ')'
+      register: cles_privees_droits
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.3 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.3 :
+          {{ 'ERROR' if cles_privees_droits.rc != 0
+             else 'PASS' if cles_privees_droits.stdout_lines | length == 0
+             else 'FAIL' }}
+
+- name: "5.1.4 | Audit | clés publiques"
+  tags: "5.1.4"
+  block:
+    - name: "5.1.4 | Chercher les fichiers aux droits trop larges"
+      # find affiche seulement les fichiers non conformes.
+      # 0133 : tous les droits en plus de 0644.
+      ansible.builtin.command: >-
+        find /etc/ssh -maxdepth 1 -type f -name 'ssh_host_*_key.pub' '(' -perm /0133 -o ! -user root -o ! -group root ')'
+      register: cles_publiques_droits
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.4 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.4 :
+          {{ 'ERROR' if cles_publiques_droits.rc != 0
+             else 'PASS' if cles_publiques_droits.stdout_lines | length == 0
+             else 'FAIL' }}
+
+- name: "5.1.5 | Audit | comptes autorisés"
+  tags: "5.1.5"
+  block:
+    - name: "5.1.5 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_acces
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.5 | Résultat"
+      vars:
+        # <utilisateur> est remplacé par le compte de l'inventaire (ansible_user).
+        attendu: "{{ regles_b['5.1.5'].attendu | map('replace', '<utilisateur>', ansible_user) | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.5 :
+          {{ 'ERROR' if sshd_acces.rc != 0
+             else 'PASS' if attendu is subset(sshd_acces.stdout_lines)
+             else 'FAIL' }}
+
+- name: "5.1.6 | Audit | bannière"
+  tags: "5.1.6"
+  block:
+    - name: "5.1.6 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_banner
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.6 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.6 :
+          {{ 'ERROR' if sshd_banner.rc != 0
+             else 'PASS' if regles_b['5.1.6'].attendu is subset(sshd_banner.stdout_lines)
+             else 'FAIL' }}
+
+- name: "5.1.7 | Audit | chiffrements"
+  tags: "5.1.7"
+  block:
+    - name: "5.1.7 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_ciphers
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.7 | Résultat"
+      vars:
+        # Liste des algorithmes de la ligne « ciphers », puis ceux interdits par la règle.
+        utilises: "{{ (sshd_ciphers.stdout_lines | select('match', 'ciphers ') | first | default('ciphers ')).split(' ')[1].split(',') }}"
+        interdits: "{{ regles_b['5.1.7'].attendu | map('regex_replace', '^absent=', '') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.7 :
+          {{ 'ERROR' if sshd_ciphers.rc != 0
+             else 'PASS' if utilises | intersect(interdits) | length == 0
+             else 'FAIL' }}
+
+- name: "5.1.8 | Audit | sessions inactives"
+  tags: "5.1.8"
+  block:
+    - name: "5.1.8 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_clientalive
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.8 | Résultat"
+      vars:
+        # Le CIS demande seulement des valeurs supérieures à 0.
+        intervalle: "{{ (sshd_clientalive.stdout_lines | select('match', 'clientaliveinterval ') | first | default('clientaliveinterval 0')).split(' ')[1] | int }}"
+        essais: "{{ (sshd_clientalive.stdout_lines | select('match', 'clientalivecountmax ') | first | default('clientalivecountmax 0')).split(' ')[1] | int }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.8 :
+          {{ 'ERROR' if sshd_clientalive.rc != 0
+             else 'PASS' if intervalle | int > 0 and essais | int > 0
+             else 'FAIL' }}
+
+- name: "5.1.9 | Audit | redirections"
+  tags: "5.1.9"
+  block:
+    - name: "5.1.9 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_forwarding
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.9 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.9 :
+          {{ 'ERROR' if sshd_forwarding.rc != 0
+             else 'PASS' if regles_b['5.1.9'].attendu is subset(sshd_forwarding.stdout_lines)
+             else 'FAIL' }}
+
+- name: "5.1.10 | Audit | GSSAPI"
+  tags: "5.1.10"
+  block:
+    - name: "5.1.10 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_gssapi
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.10 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.10 :
+          {{ 'ERROR' if sshd_gssapi.rc != 0
+             else 'PASS' if regles_b['5.1.10'].attendu is subset(sshd_gssapi.stdout_lines)
+             else 'FAIL' }}
+
+- name: "5.1.11 | Audit | authentification par machine"
+  tags: "5.1.11"
+  block:
+    - name: "5.1.11 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_hostbased
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.11 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.11 :
+          {{ 'ERROR' if sshd_hostbased.rc != 0
+             else 'PASS' if regles_b['5.1.11'].attendu is subset(sshd_hostbased.stdout_lines)
+             else 'FAIL' }}
+
+- name: "5.1.12 | Audit | fichiers rhosts"
+  tags: "5.1.12"
+  block:
+    - name: "5.1.12 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_rhosts
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.12 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.12 :
+          {{ 'ERROR' if sshd_rhosts.rc != 0
+             else 'PASS' if regles_b['5.1.12'].attendu is subset(sshd_rhosts.stdout_lines)
+             else 'FAIL' }}
+
+- name: "5.1.13 | Audit | échanges de clés"
+  tags: "5.1.13"
+  block:
+    - name: "5.1.13 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_kex
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.13 | Résultat"
+      vars:
+        # Liste des algorithmes de la ligne « kexalgorithms », puis ceux interdits par la règle.
+        utilises: "{{ (sshd_kex.stdout_lines | select('match', 'kexalgorithms ') | first | default('kexalgorithms ')).split(' ')[1].split(',') }}"
+        interdits: "{{ regles_b['5.1.13'].attendu | map('regex_replace', '^absent=', '') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.13 :
+          {{ 'ERROR' if sshd_kex.rc != 0
+             else 'PASS' if utilises | intersect(interdits) | length == 0
+             else 'FAIL' }}
+
+- name: "5.1.15 | Audit | temps de connexion"
+  tags: "5.1.15"
+  block:
+    - name: "5.1.15 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_logingrace
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.15 | Résultat"
+      vars:
+        # Valeur acceptée : entre 1 et 60 secondes.
+        delai: "{{ (sshd_logingrace.stdout_lines | select('match', 'logingracetime ') | first | default('logingracetime 0')).split(' ')[1] | int }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.15 :
+          {{ 'ERROR' if sshd_logingrace.rc != 0
+             else 'PASS' if delai | int >= 1 and delai | int <= 60
+             else 'FAIL' }}
+
+- name: "5.1.16 | Audit | niveau de journalisation"
+  tags: "5.1.16"
+  block:
+    - name: "5.1.16 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_loglevel
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.16 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.16 :
+          {{ 'ERROR' if sshd_loglevel.rc != 0
+             else 'PASS' if regles_b['5.1.16'].attendu is subset(sshd_loglevel.stdout_lines)
+             else 'PASS' if 'loglevel INFO' in sshd_loglevel.stdout_lines
+             else 'FAIL' }}
+
+- name: "5.1.17 | Audit | MAC"
+  tags: "5.1.17"
+  block:
+    - name: "5.1.17 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_macs
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.17 | Résultat"
+      vars:
+        # Liste des algorithmes de la ligne « macs », puis ceux interdits par la règle.
+        utilises: "{{ (sshd_macs.stdout_lines | select('match', 'macs ') | first | default('macs ')).split(' ')[1].split(',') }}"
+        interdits: "{{ regles_b['5.1.17'].attendu | map('regex_replace', '^absent=', '') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.17 :
+          {{ 'ERROR' if sshd_macs.rc != 0
+             else 'PASS' if utilises | intersect(interdits) | length == 0
+             else 'FAIL' }}
+
+- name: "5.1.18 | Audit | essais de mot de passe"
+  tags: "5.1.18"
+  block:
+    - name: "5.1.18 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_maxauthtries
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.18 | Résultat"
+      vars:
+        # Valeur maximale donnée dans attendu, plus petit accepté.
+        reel: "{{ (sshd_maxauthtries.stdout_lines | select('match', 'maxauthtries ') | first | default('maxauthtries 0')).split(' ')[1] | int }}"
+        maximum: "{{ regles_b['5.1.18'].attendu[0].split(' ')[1] | int }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.18 :
+          {{ 'ERROR' if sshd_maxauthtries.rc != 0
+             else 'PASS' if reel | int >= 1 and reel | int <= maximum | int
+             else 'FAIL' }}
+
+- name: "5.1.19 | Audit | sessions"
+  tags: "5.1.19"
+  block:
+    - name: "5.1.19 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_maxsessions
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.19 | Résultat"
+      vars:
+        # Valeur maximale donnée dans attendu, plus petit accepté.
+        reel: "{{ (sshd_maxsessions.stdout_lines | select('match', 'maxsessions ') | first | default('maxsessions 0')).split(' ')[1] | int }}"
+        maximum: "{{ regles_b['5.1.19'].attendu[0].split(' ')[1] | int }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.19 :
+          {{ 'ERROR' if sshd_maxsessions.rc != 0
+             else 'PASS' if reel | int >= 1 and reel | int <= maximum | int
+             else 'FAIL' }}
+
+- name: "5.1.20 | Audit | connexions en attente"
+  tags: "5.1.20"
+  block:
+    - name: "5.1.20 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_maxstartups
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.20 | Résultat"
+      vars:
+        # Les trois nombres doivent être inférieurs ou égaux à ceux d'attendu.
+        reel: "{{ (sshd_maxstartups.stdout_lines | select('match', 'maxstartups ') | first | default('maxstartups 0')).split(' ')[1].split(':') | map('int') | list }}"
+        maximum: "{{ regles_b['5.1.20'].attendu[0].split(' ')[1].split(':') | map('int') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.20 :
+          {{ 'ERROR' if sshd_maxstartups.rc != 0
+             else 'PASS' if reel | length == 3 and reel[0] <= maximum[0] and reel[1] <= maximum[1] and reel[2] <= maximum[2]
+             else 'FAIL' }}
+
+- name: "5.1.21 | Audit | mots de passe vides"
+  tags: "5.1.21"
+  block:
+    - name: "5.1.21 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_mdp_vide
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.21 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.21 :
+          {{ 'ERROR' if sshd_mdp_vide.rc != 0
+             else 'PASS' if regles_b['5.1.21'].attendu is subset(sshd_mdp_vide.stdout_lines)
+             else 'FAIL' }}
+
+- name: "5.1.22 | Audit | PermitRootLogin"
+  tags: "5.1.22"
+  block:
+    - name: "5.1.22 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_root
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.22 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.22 :
+          {{ 'ERROR' if sshd_root.rc != 0
+             else 'PASS' if regles_b['5.1.22'].attendu is subset(sshd_root.stdout_lines)
+             else 'FAIL' }}
+
+- name: "5.1.23 | Audit | environnement utilisateur"
+  tags: "5.1.23"
+  block:
+    - name: "5.1.23 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_environnement
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.23 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.23 :
+          {{ 'ERROR' if sshd_environnement.rc != 0
+             else 'PASS' if regles_b['5.1.23'].attendu is subset(sshd_environnement.stdout_lines)
+             else 'FAIL' }}
+
+- name: "5.1.24 | Audit | PAM"
+  tags: "5.1.24"
+  block:
+    - name: "5.1.24 | Lire la configuration effective de sshd"
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: sshd_pam
+      changed_when: false
+      failed_when: false
+
+    - name: "5.1.24 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.1.24 :
+          {{ 'ERROR' if sshd_pam.rc != 0
+             else 'PASS' if regles_b['5.1.24'].attendu is subset(sshd_pam.stdout_lines)
+             else 'FAIL' }}
