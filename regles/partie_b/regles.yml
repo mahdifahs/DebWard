@@ -11,7 +11,7 @@ regles_b:
       - "autofs=not-installed"
       - "autofs.service=masked"
     corriger: false
-    justification: ""
+    justification: "Notre serveur n'utilise ni disque amovible ni partage réseau. On s'assure qu'autofs n'est pas installé pour éviter tout montage automatique."
   "2.1.2":
     # Sur une machine avec bureau GNOME, le paquet est une dépendance : on masque les services sans le supprimer.
     titre: "Ne pas utiliser le service avahi"
@@ -22,7 +22,7 @@ regles_b:
       - "avahi-daemon.socket=masked"
       - "avahi-daemon.service=masked"
     corriger: false
-    justification: ""
+    justification: "Appliquée en masquant les services : sur la VM avec bureau, supprimer avahi aurait aussi supprimé GNOME. Sur le serveur sans bureau, le paquet n'est pas installé."
   "2.1.3":
     titre: "Ne pas utiliser de serveur DHCP"
     niveau: L1
@@ -33,7 +33,7 @@ regles_b:
       - "kea-dhcp6-server.service=masked"
       - "kea-dhcp-ddns-server.service=masked"
     corriger: false
-    justification: ""
+    justification: "Notre serveur reçoit son adresse, il n'en distribue pas. Aucun serveur DHCP ne doit tourner dessus."
   "2.1.4":
     titre: "Ne pas utiliser de serveur DNS"
     niveau: L1
@@ -42,7 +42,7 @@ regles_b:
       - "bind9=not-installed"
       - "named.service=masked"
     corriger: false
-    justification: ""
+    justification: "Le serveur utilise le DNS de son réseau mais n'en fournit pas. bind9 n'a donc rien à faire dessus."
   "2.1.5":
     titre: "Ne pas utiliser dnsmasq"
     niveau: L1
@@ -51,7 +51,7 @@ regles_b:
       - "dnsmasq=not-installed"
       - "dnsmasq.service=masked"
     corriger: false
-    justification: ""
+    justification: "Pas de rôle DNS ni DHCP sur notre serveur. On vérifie que dnsmasq n'est pas installé."
   "2.1.6":
     titre: "Ne pas utiliser de serveur FTP"
     niveau: L1
@@ -60,7 +60,7 @@ regles_b:
       - "vsftpd=not-installed"
       - "vsftpd.service=masked"
     corriger: false
-    justification: ""
+    justification: "vsftpd était installé sur la VM vulnérable et le port 21 apparaissait dans nmap. On le supprime : les transferts passent par SFTP."
   "2.1.7":
     titre: "Ne pas utiliser de serveur LDAP"
     niveau: L1
@@ -69,7 +69,7 @@ regles_b:
       - "slapd=not-installed"
       - "slapd.service=masked"
     corriger: false
-    justification: ""
+    justification: "Les comptes sont gérés en local sur le serveur, sans annuaire. slapd n'est pas utile."
   "2.1.8":
     titre: "Ne pas utiliser de serveur de messagerie IMAP ou POP3"
     niveau: L1
@@ -80,7 +80,7 @@ regles_b:
       - "dovecot.socket=masked"
       - "dovecot.service=masked"
     corriger: false
-    justification: ""
+    justification: "Le serveur ne reçoit pas de courrier pour des utilisateurs. Aucun service IMAP ou POP3 n'est nécessaire."
   "2.1.9":
     titre: "Ne pas utiliser de serveur NFS"
     niveau: L1
@@ -89,7 +89,7 @@ regles_b:
       - "nfs-kernel-server=not-installed"
       - "nfs-server.service=masked"
     corriger: false
-    justification: ""
+    justification: "Aucun dossier n'est partagé avec d'autres machines. NFS n'a pas sa place sur le serveur."
   "2.1.10":
     titre: "Ne pas utiliser de serveur NIS"
     niveau: L1
@@ -98,7 +98,7 @@ regles_b:
       - "ypserv=not-installed"
       - "ypserv.service=masked"
     corriger: false
-    justification: ""
+    justification: "NIS est obsolète et non utilisé chez nous. On vérifie qu'il n'est pas installé."
   "2.1.11":
     # Sur une machine avec bureau GNOME, le paquet est une dépendance : on masque les services sans le supprimer.
     titre: "Ne pas utiliser de serveur d'impression"
@@ -109,7 +109,7 @@ regles_b:
       - "cups.socket=masked"
       - "cups.service=masked"
     corriger: false
-    justification: ""
+    justification: "Appliquée en masquant les services : sur la VM avec bureau, cups est une dépendance de GNOME. Sur le serveur sans bureau, le paquet n'est pas installé."
   "2.1.12":
     titre: "Ne pas utiliser rpcbind"
     niveau: L1
@@ -119,7 +119,7 @@ regles_b:
       - "rpcbind.socket=masked"
       - "rpcbind.service=masked"
     corriger: false
-    justification: ""
+    justification: "Le port 111 de rpcbind était ouvert sur la VM avant durcissement. Comme on n'utilise pas NFS, on le supprime."
   "2.1.13":
     titre: "Ne pas utiliser le service rsync"
     niveau: L1
@@ -128,7 +128,7 @@ regles_b:
       - "rsync=not-installed"
       - "rsync.service=masked"
     corriger: false
-    justification: ""
+    justification: "Le serveur n'échange pas de fichiers avec rsync en mode service. S'il faut copier des fichiers, on passe par SSH."
   "2.1.14":
     titre: "Ne pas utiliser de serveur Samba"
     niveau: L1
@@ -137,7 +137,7 @@ regles_b:
       - "samba=not-installed"
       - "smbd.service=masked"
     corriger: false
-    justification: ""
+    justification: "Aucun partage avec des postes Windows n'est prévu. Samba n'est pas nécessaire."
   "2.1.15":
     titre: "Ne pas utiliser de serveur SNMP"
     niveau: L1
@@ -146,7 +146,7 @@ regles_b:
       - "snmpd=not-installed"
       - "snmpd.service=masked"
     corriger: false
-    justification: ""
+    justification: "Le serveur n'est pas supervisé par SNMP. On évite d'exposer ses informations sur le réseau."
   "2.1.16":
     titre: "Ne pas utiliser de serveur telnet"
     niveau: L1
@@ -156,7 +156,7 @@ regles_b:
       - "telnetd-ssl=not-installed"
       - "inetutils-inetd.service=masked"
     corriger: false
-    justification: ""
+    justification: "Un serveur telnet avait été installé sur la VM vulnérable. On le supprime : l'administration se fait uniquement en SSH."
   "2.1.17":
     titre: "Ne pas utiliser de serveur TFTP"
     niveau: L1
@@ -165,7 +165,7 @@ regles_b:
       - "tftpd-hpa=not-installed"
       - "tftpd-hpa.service=masked"
     corriger: false
-    justification: ""
+    justification: "Aucun démarrage réseau ni transfert TFTP n'est prévu sur ce serveur."
   "2.1.18":
     titre: "Ne pas utiliser de proxy web"
     niveau: L1
@@ -174,7 +174,7 @@ regles_b:
       - "squid=not-installed"
       - "squid.service=masked"
     corriger: false
-    justification: ""
+    justification: "Le serveur ne sert pas de proxy pour d'autres machines. squid n'est pas utile."
   "2.1.19":
     titre: "Ne pas utiliser de serveur web"
     niveau: L1
@@ -186,7 +186,7 @@ regles_b:
       - "apache2.service=masked"
       - "nginx.service=masked"
     corriger: false
-    justification: ""
+    justification: "Le serveur n'héberge aucun site web. On vérifie qu'apache2 et nginx ne sont pas installés."
   "2.1.20":
     titre: "Ne pas utiliser xinetd"
     niveau: L1
@@ -195,7 +195,7 @@ regles_b:
       - "xinetd=not-installed"
       - "xinetd.service=masked"
     corriger: false
-    justification: ""
+    justification: "Aucun service ne dépend de xinetd chez nous. On vérifie qu'il n'est pas installé."
   "2.1.22":
     # Conforme aussi si aucun serveur de courrier (postfix, exim...) n'est installé.
     # Ports à vérifier : 25, 465 et 587.
@@ -206,7 +206,7 @@ regles_b:
       - "inet_interfaces = loopback-only"
       - "ports_courrier_ouverts_hors_loopback=0"
     corriger: false
-    justification: ""
+    justification: "Si postfix est présent, il doit seulement envoyer les messages du système. On le limite à loopback-only pour qu'il n'écoute pas sur le réseau."
 
   # --- Synchronisation de l'heure (2.3) ---
   # On garde systemd-timesyncd : il ne fait que demander l'heure et n'ouvre aucun port.
@@ -218,7 +218,7 @@ regles_b:
       - "systemd-timesyncd=installed"
       - "chrony=not-installed"
     corriger: false
-    justification: ""
+    justification: "On garde systemd-timesyncd et on retire chrony : timesyncd est déjà présent sur Debian et n'ouvre aucun port."
   "2.3.2.1":
     # Serveurs choisis : pool NTP français, avec le pool Debian en secours.
     titre: "Configurer les serveurs de temps de systemd-timesyncd"
@@ -228,7 +228,7 @@ regles_b:
       - "NTP=0.fr.pool.ntp.org 1.fr.pool.ntp.org"
       - "FallbackNTP=0.debian.pool.ntp.org 1.debian.pool.ntp.org"
     corriger: false
-    justification: ""
+    justification: "L'audit CIS échouait avant, car aucun serveur n'était défini. On a choisi le pool NTP français, avec le pool Debian en secours."
   "2.3.2.2":
     titre: "Activer et démarrer systemd-timesyncd"
     niveau: L1
@@ -237,7 +237,7 @@ regles_b:
       - "systemd-timesyncd.service=enabled"
       - "systemd-timesyncd.service=active"
     corriger: false
-    justification: ""
+    justification: "Le service doit tourner en permanence pour que l'heure des journaux reste juste, ce qui est utile pour la démo."
 
   # --- Pare-feu UFW (4.1) ---
   "4.1.1":
@@ -247,7 +247,7 @@ regles_b:
     attendu:
       - "ufw=installed"
     corriger: false
-    justification: ""
+    justification: "On a choisi UFW parce qu'il est simple à configurer et à expliquer, et suffisant pour un seul serveur."
   "4.1.2":
     # Le port SSH (22/tcp) doit être autorisé avant l'activation, sinon on perd l'accès au serveur.
     titre: "Activer le service UFW"
@@ -258,7 +258,7 @@ regles_b:
       - "ufw.service=active"
       - "Status: active"
     corriger: false
-    justification: ""
+    justification: "Le port 22 est autorisé avant d'activer UFW pour ne pas perdre l'accès SSH. Après activation, nmap ne voit plus que le port 22."
   "4.1.3":
     titre: "Bloquer par défaut le trafic entrant"
     niveau: L1
@@ -266,7 +266,7 @@ regles_b:
     attendu:
       - "Default: deny (incoming)"
     corriger: false
-    justification: ""
+    justification: "Tout ce qui entre est refusé sauf SSH. Un service démarré par erreur ne sera pas joignable depuis le réseau."
   "4.1.5":
     # « disabled (routed) » est aussi conforme : le serveur ne fait pas routeur.
     titre: "Bloquer par défaut le trafic routé"
@@ -275,7 +275,7 @@ regles_b:
     attendu:
       - "Default: deny (routed)"
     corriger: false
-    justification: ""
+    justification: "Notre serveur ne fait pas routeur. Le trafic routé est refusé par défaut."
 
   # --- Serveur SSH (5.1) ---
   # Les valeurs sont lues dans la configuration effective : sudo sshd -T.
@@ -290,7 +290,7 @@ regles_b:
       - "owner=root"
       - "group=root"
     corriger: false
-    justification: ""
+    justification: "Seul root doit pouvoir lire et modifier la configuration SSH. On l'applique aussi aux fichiers de sshd_config.d."
   "5.1.2":
     titre: "Protéger l'accès au dossier /etc/ssh/sshd_config.d/"
     niveau: L1
@@ -301,7 +301,7 @@ regles_b:
       - "owner=root"
       - "group=root"
     corriger: false
-    justification: ""
+    justification: "Notre fichier 00-cis.conf est dans ce dossier et passe avant les autres réglages. Le dossier doit donc être réservé à root."
   "5.1.3":
     titre: "Protéger les clés privées du serveur SSH"
     niveau: L1
@@ -312,7 +312,7 @@ regles_b:
       - "owner=root"
       - "group=root"
     corriger: false
-    justification: ""
+    justification: "Les clés privées du serveur ne doivent être lisibles que par root, sinon un utilisateur pourrait les copier."
   "5.1.4":
     titre: "Protéger les clés publiques du serveur SSH"
     niveau: L1
@@ -323,7 +323,7 @@ regles_b:
       - "owner=root"
       - "group=root"
     corriger: false
-    justification: ""
+    justification: "Les clés publiques restent lisibles par tous, mais seul root peut les modifier."
   "5.1.5":
     # <utilisateur> : le compte d'administration du serveur.
     titre: "Limiter les comptes autorisés à se connecter en SSH"
@@ -332,7 +332,7 @@ regles_b:
     attendu:
       - "allowusers <utilisateur>"
     corriger: false
-    justification: ""
+    justification: "Seul le compte d'administration est autorisé (AllowUsers). Les autres comptes du système ne peuvent pas se connecter en SSH."
   "5.1.6":
     titre: "Afficher une bannière avant la connexion SSH"
     niveau: L1
@@ -340,7 +340,7 @@ regles_b:
     attendu:
       - "banner /etc/issue.net"
     corriger: false
-    justification: ""
+    justification: "On affiche /etc/issue.net, qui prévient que l'accès est réservé, sans donner le nom ni la version du système."
   "5.1.7":
     # Aucun de ces chiffrements ne doit apparaître sur la ligne « ciphers ».
     titre: "Retirer les chiffrements faibles de SSH"
@@ -358,7 +358,7 @@ regles_b:
       - "absent=arcfour256"
       - "absent=rijndael-cbc@lysator.liu.se"
     corriger: false
-    justification: ""
+    justification: "On retire les chiffrements faibles avec la forme « - » : OpenSSH garde ainsi sa liste par défaut, qui est sûre et suivra les mises à jour."
   "5.1.8":
     # Les deux valeurs doivent être supérieures à 0.
     titre: "Fermer les sessions SSH qui ne répondent plus"
@@ -368,7 +368,7 @@ regles_b:
       - "clientaliveinterval 15"
       - "clientalivecountmax 3"
     corriger: false
-    justification: ""
+    justification: "Avec 15 secondes et 3 essais, une session qui ne répond plus est coupée après environ 45 secondes."
   "5.1.9":
     titre: "Interdire les redirections dans SSH"
     niveau: L1
@@ -376,7 +376,7 @@ regles_b:
     attendu:
       - "disableforwarding yes"
     corriger: false
-    justification: ""
+    justification: "On n'a pas besoin de tunnels SSH sur ce serveur. Les interdire évite de contourner le pare-feu."
   "5.1.10":
     titre: "Désactiver l'authentification GSSAPI"
     niveau: L1
@@ -384,7 +384,7 @@ regles_b:
     attendu:
       - "gssapiauthentication no"
     corriger: false
-    justification: ""
+    justification: "Nous n'utilisons pas Kerberos. GSSAPI est donc désactivé."
   "5.1.11":
     titre: "Désactiver l'authentification par machine"
     niveau: L1
@@ -392,7 +392,7 @@ regles_b:
     attendu:
       - "hostbasedauthentication no"
     corriger: false
-    justification: ""
+    justification: "La connexion se fait par compte, pas par machine de confiance. On désactive cette méthode."
   "5.1.12":
     titre: "Ignorer les fichiers .rhosts"
     niveau: L1
@@ -400,7 +400,7 @@ regles_b:
     attendu:
       - "ignorerhosts yes"
     corriger: false
-    justification: ""
+    justification: "Aucun fichier .rhosts n'est utilisé. On demande à SSH de les ignorer dans tous les cas."
   "5.1.13":
     # Aucun de ces algorithmes ne doit apparaître sur la ligne « kexalgorithms ».
     titre: "Retirer les échanges de clés faibles de SSH"
@@ -411,7 +411,7 @@ regles_b:
       - "absent=diffie-hellman-group14-sha1"
       - "absent=diffie-hellman-group-exchange-sha1"
     corriger: false
-    justification: ""
+    justification: "On retire les échanges de clés basés sur SHA-1. L'audit montre qu'il reste des algorithmes modernes, dont des post-quantiques (mlkem768x25519)."
   "5.1.15":
     # Valeur entre 1 et 60 secondes.
     titre: "Limiter le temps pour se connecter en SSH"
@@ -420,7 +420,7 @@ regles_b:
     attendu:
       - "logingracetime 60"
     corriger: false
-    justification: ""
+    justification: "60 secondes suffisent pour se connecter et limitent les connexions laissées en attente."
   "5.1.16":
     # INFO est aussi accepté.
     titre: "Régler le niveau de journalisation de SSH"
@@ -429,7 +429,7 @@ regles_b:
     attendu:
       - "loglevel VERBOSE"
     corriger: false
-    justification: ""
+    justification: "VERBOSE garde plus de détails qu'INFO. On voit dans les journaux les tentatives refusées pendant la démo avec hydra."
   "5.1.17":
     # Aucun de ces MAC ne doit apparaître sur la ligne « macs ».
     titre: "Retirer les contrôles d'intégrité faibles de SSH"
@@ -448,7 +448,7 @@ regles_b:
       - "absent=umac-64-etm@openssh.com"
       - "absent=umac-128-etm@openssh.com"
     corriger: false
-    justification: ""
+    justification: "On retire les MAC faibles avec la forme « - ». Les MAC restants sont ceux qu'OpenSSH considère comme sûrs."
   "5.1.18":
     # Valeur maximale, plus petit accepté.
     titre: "Limiter le nombre d'essais de mot de passe par connexion SSH"
@@ -457,7 +457,7 @@ regles_b:
     attendu:
       - "maxauthtries 4"
     corriger: false
-    justification: ""
+    justification: "Avec 4 essais par connexion, hydra doit ouvrir beaucoup plus de connexions, ce qui le ralentit et laisse des traces."
   "5.1.19":
     # Valeur maximale, plus petit accepté.
     titre: "Limiter le nombre de sessions par connexion SSH"
@@ -466,7 +466,7 @@ regles_b:
     attendu:
       - "maxsessions 10"
     corriger: false
-    justification: ""
+    justification: "10 sessions suffisent largement pour administrer le serveur."
   "5.1.20":
     # Valeurs maximales, plus strict accepté.
     titre: "Limiter les connexions SSH en attente"
@@ -475,7 +475,7 @@ regles_b:
     attendu:
       - "maxstartups 10:30:60"
     corriger: false
-    justification: ""
+    justification: "On garde la valeur recommandée par le CIS, qui limite les connexions en attente sans gêner l'administration."
   "5.1.21":
     titre: "Interdire les mots de passe vides en SSH"
     niveau: L1
@@ -483,7 +483,7 @@ regles_b:
     attendu:
       - "permitemptypasswords no"
     corriger: false
-    justification: ""
+    justification: "Aucun compte ne doit pouvoir entrer en SSH sans mot de passe."
   "5.1.22":
     titre: "Interdire la connexion SSH directe de root"
     niveau: L1
@@ -491,7 +491,7 @@ regles_b:
     attendu:
       - "permitrootlogin no"
     corriger: false
-    justification: ""
+    justification: "C'est la règle de la démo : avant, hydra trouvait le mot de passe de root ; après, la connexion de root est refusée même avec le bon mot de passe."
   "5.1.23":
     titre: "Interdire aux utilisateurs de modifier leur environnement SSH"
     niveau: L1
@@ -499,7 +499,7 @@ regles_b:
     attendu:
       - "permituserenvironment no"
     corriger: false
-    justification: ""
+    justification: "Les utilisateurs n'ont pas besoin de changer leur environnement à la connexion. On garde la valeur sûre."
   "5.1.24":
     titre: "Activer PAM pour SSH"
     niveau: L1
@@ -507,4 +507,4 @@ regles_b:
     attendu:
       - "usepam yes"
     corriger: false
-    justification: ""
+    justification: "PAM reste activé pour que la connexion SSH suive les règles de mot de passe et de verrouillage du système."
