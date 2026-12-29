@@ -1,35 +1,605 @@
-- name: "1.1.1.1 | Audit | cramfs"
-  tags: "1.1.1.1"
+# Audit de la partie A : un bloc par famille, puis un bilan. Lecture seule.
+# Chaque bloc ajoute ses résultats à la liste resultats_a : {regle, statut, detail}.
+# failed_when: false      -> une commande qui échoue n'arrête pas l'audit.
+# ignore_errors (blocs)   -> un bloc qui plante n'arrête pas l'audit : ses règles
+#                            sans résultat sont affichées en ERROR dans le bilan.
+
+# ===== Modules noyau =====
+# Modules noyau : le module est-il présent sur le disque, chargé, et bien bloqué ?
+# Les dossiers viennent des scripts du CIS : firewire-core est dans
+# drivers/firewire et usb-storage dans drivers/usb/storage.
+- name: "Modules noyau"
+  tags: modules
+  ignore_errors: true
+  vars:
+    modules_a:
+      - {regle: "1.1.1.1", dossier: fs/cramfs}
+      - {regle: "1.1.1.2", dossier: fs/freevxfs}
+      - {regle: "1.1.1.3", dossier: fs/hfs}
+      - {regle: "1.1.1.4", dossier: fs/hfsplus}
+      - {regle: "1.1.1.5", dossier: fs/jffs2}
+      - {regle: "1.1.1.9", dossier: drivers/firewire}
+      - {regle: "1.1.1.10", dossier: drivers/usb/storage}
   block:
-    - name: "1.1.1.1 | Chercher le module sur le disque"
+    - name: "Modules | Chercher les dossiers des modules sur le disque"
       ansible.builtin.find:
         paths: /usr/lib/modules
-        patterns: cramfs
+        patterns: "{{ modules_a | map(attribute='dossier') | map('basename') | list }}"
         file_type: directory
         recurse: true
-      register: cramfs_disque
+      register: modules_disque
+      failed_when: false
 
-    - name: "1.1.1.1 | Lister les modules chargés"
+    - name: "Modules | Lister les modules chargés"
       ansible.builtin.command: lsmod
-      register: cramfs_charge
+      register: modules_charges
       changed_when: false
       failed_when: false
 
-    - name: "1.1.1.1 | Lire la configuration de modprobe"
+    - name: "Modules | Lire la configuration de modprobe"
       ansible.builtin.command: modprobe --showconfig
-      register: cramfs_config
+      register: modules_config
       changed_when: false
       failed_when: false
 
-    - name: "1.1.1.1 | Résultat"
+    # Module absent du disque (ou intégré au noyau) = PASS, comme dans le CIS.
+    - name: "Modules | Résultat"
       vars:
-        charge: "{{ cramfs_charge.stdout_lines | select('match', 'cramfs ') | list }}"
-        config: "{{ (cramfs_config.stdout | replace('/bin/true', '/bin/false')).splitlines() }}"
+        attendu: "{{ regles_a[item.regle].attendu }}"
+        # « blacklist cramfs » -> « cramfs »
+        nom_module: "{{ attendu[0].split()[1] }}"
+        sur_disque: "{{ modules_disque.files | default([]) | map(attribute='path') | select('search', '/kernel/' ~ item.dossier ~ '$') | list }}"
+        charge: "{{ modules_charges.stdout_lines | default([]) | select('match', nom_module ~ ' ') | list }}"
+        # /bin/true est accepté par le CIS au même titre que /bin/false
+        config: "{{ (modules_config.stdout | default('') | replace('/bin/true', '/bin/false')).splitlines() }}"
+        ecarts: "{{ (['module chargé'] if charge | length > 0 else []) + (attendu | reject('in', config) | map('regex_replace', '^', 'manque : ') | list) }}"
+        panne: "{{ modules_disque.examined | default(0) == 0
+                   or (sur_disque | length > 0 and (modules_charges.rc | default(1) != 0 or modules_config.rc | default(1) != 0)) }}"
+        statut: "{{ 'ERROR' if panne else 'PASS' if sur_disque | length == 0 else 'FAIL' if ecarts | length > 0 else 'PASS' }}"
+        detail: "{{ 'lecture des modules impossible' if panne
+                    else 'module absent du disque' if sur_disque | length == 0
+                    else ecarts | join(', ') }}"
+      ansible.builtin.set_fact:
+        resultats_a: "{{ resultats_a | default([]) + [{'regle': item.regle, 'statut': statut, 'detail': detail}] }}"
+      loop: "{{ modules_a }}"
+      loop_control:
+        label: "{{ item.regle }}"
+
+# ===== Partitions et montage =====
+# Montage : /tmp et /dev/shm sont-ils des montages séparés, avec les bonnes options ?
+- name: "Partitions et montage"
+  tags: montage
+  ignore_errors: true
+  block:
+    - name: "Montage | Lire les options de montage"
+      ansible.builtin.command: "findmnt -kn -o OPTIONS {{ item }}"
+      loop: [/tmp, /dev/shm]
+      register: montages
+      changed_when: false
+      failed_when: false   # code 1 = non monté
+
+    - name: "Montage | Savoir si systemd montera /tmp au démarrage"
+      ansible.builtin.command: systemctl is-enabled tmp.mount
+      register: montage_tmp_unite
+      changed_when: false
+      failed_when: false   # code 1 = disabled ou masked
+
+    - name: "Montage | Résultat : montage séparé"
+      vars:
+        attendu: "{{ regles_a[item].attendu }}"
+        # ['target=/tmp', 'monte=oui'] -> {'target': '/tmp', 'monte': 'oui'}
+        voulu: "{{ dict(attendu | map('split', '=')) }}"
+        montage: "{{ montages.results | selectattr('item', 'equalto', voulu.target) | first }}"
+        monte: "{{ 'oui' if montage.rc | default(2) == 0 else 'non' }}"
+        # Seule la règle de /tmp demande de vérifier tmp.mount
+        avec_unite: "{{ attendu | select('match', 'tmp.mount') | list | length > 0 }}"
+        unite: "{{ montage_tmp_unite.stdout | default('') }}"
+        unite_mauvaise: "{{ avec_unite and (montage_tmp_unite.rc | default(1) != 0 or 'tmp.mount!=' ~ unite in attendu) }}"
+        panne: "{{ montage.rc | default(2) not in [0, 1] or (avec_unite and unite == '') }}"
+        ecarts: "{{ (['monte=' ~ monte ~ ', attendu ' ~ voulu.monte] if monte != voulu.monte else [])
+                    + (['tmp.mount=' ~ unite] if unite_mauvaise else []) }}"
+        statut: "{{ 'ERROR' if panne else 'FAIL' if ecarts | length > 0 else 'PASS' }}"
+        detail: "{{ 'findmnt ou systemctl en panne' if panne else ecarts | join(', ') }}"
+      ansible.builtin.set_fact:
+        resultats_a: "{{ resultats_a | default([]) + [{'regle': item, 'statut': statut, 'detail': detail}] }}"
+      loop: ["1.1.2.1.1", "1.1.2.2.1"]
+
+    # Le CIS ne demande ces options que si le montage séparé existe.
+    - name: "Montage | Résultat : options"
+      vars:
+        voulu: "{{ dict(regles_a[item].attendu | map('split', '=')) }}"
+        montage: "{{ montages.results | selectattr('item', 'equalto', voulu.target) | first }}"
+        options: "{{ montage.stdout | default('') }}"
+        code: "{{ montage.rc | default(2) }}"
+        statut: "{{ 'ERROR' if code | int not in [0, 1]
+                    else 'NON APPLICABLE' if code | int == 1
+                    else 'PASS' if voulu.option in options.split(',')
+                    else 'FAIL' }}"
+        detail: "{{ {'ERROR': 'findmnt en panne',
+                     'NON APPLICABLE': voulu.target ~ ' non séparé',
+                     'PASS': '',
+                     'FAIL': 'options=' ~ options ~ ', attendu ' ~ voulu.option}[statut] }}"
+      ansible.builtin.set_fact:
+        resultats_a: "{{ resultats_a | default([]) + [{'regle': item, 'statut': statut, 'detail': detail}] }}"
+      loop: ["1.1.2.1.2", "1.1.2.1.3", "1.1.2.1.4", "1.1.2.2.2", "1.1.2.2.3", "1.1.2.2.4"]
+
+# ===== Mises à jour =====
+# Mises à jour : reste-t-il des paquets à mettre à jour, ou un redémarrage à faire ?
+# « apt update » n'est pas lancé car il modifie le système : la liste des paquets
+# peut donc être ancienne. Sa date est affichée avec le résultat.
+- name: "Mises à jour"
+  tags: mises_a_jour
+  ignore_errors: true
+  block:
+    - name: "1.2.2.1 | Trouver la liste des paquets connue d'apt"
+      ansible.builtin.find:
+        paths: /var/lib/apt/lists
+        patterns: "*_Packages*"
+      register: maj_listes
+      failed_when: false
+
+    - name: "1.2.2.1 | Simuler la mise à jour (-s : rien n'est installé)"
+      ansible.builtin.command: apt -s upgrade
+      environment:
+        LC_ALL: C   # texte en anglais, pour pouvoir le lire
+      register: maj_simulation
+      changed_when: false
+      failed_when: false
+
+    - name: "1.2.2.1 | Chercher la demande de redémarrage"
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: maj_redemarrage
+      failed_when: false
+
+    - name: "1.2.2.1 | Résultat"
+      vars:
+        voulu: "{{ dict(regles_a['1.2.2.1'].attendu | map('split', '=')) }}"
+        # « Inst » = paquet qui serait installé ; « not upgraded » = paquet retenu par apt
+        installables: "{{ maj_simulation.stdout_lines | default([]) | select('match', 'Inst ') | list | length }}"
+        retenus: "{{ maj_simulation.stdout | default('') | regex_findall('(?i)(?:not upgrading: (\\d+)|(\\d+) not upgraded)') | flatten | select | map('int') | sum }}"
+        total: "{{ installables | int + retenus | int }}"
+        redemarrage: "{{ 'present' if maj_redemarrage.stat.exists | default(false) else 'absent' }}"
+        panne: "{{ maj_simulation.rc | default(1) != 0 or maj_listes.matched | default(0) == 0 or maj_redemarrage.stat is not defined }}"
+        conforme: "{{ total | int == voulu.paquets_a_mettre_a_jour | int and redemarrage == voulu['/var/run/reboot-required'] }}"
+        date_liste: "{{ '%d/%m/%Y' | strftime(maj_listes.files | map(attribute='mtime') | max) }}"
+      ansible.builtin.set_fact:
+        resultats_a: >-
+          {{ resultats_a | default([]) + [{'regle': '1.2.2.1',
+               'statut': 'ERROR' if panne else 'PASS' if conforme else 'FAIL',
+               'detail': 'apt en panne ou liste des paquets absente' if panne
+                         else total ~ ' paquet(s) à mettre à jour, reboot-required ' ~ redemarrage
+                              ~ ', liste des paquets du ' ~ date_liste ~ ' peut-être ancienne'}] }}
+
+# ===== AppArmor =====
+# AppArmor : les paquets sont-ils installés, le service actif et des profils chargés ?
+- name: "AppArmor"
+  tags: apparmor
+  ignore_errors: true
+  block:
+    - name: "AppArmor | Lire l'état des paquets"
+      ansible.builtin.command:
+        argv: [dpkg-query, -W, -f, '${Package}=${db:Status-Status}\n', apparmor, apparmor-utils]
+        expand_argument_vars: false   # ${...} est destiné à dpkg-query
+      register: apparmor_paquets
+      changed_when: false
+      failed_when: false   # code 1 = un paquet est inconnu
+
+    - name: "AppArmor | Lire l'état du service"
+      ansible.builtin.command: "systemctl {{ item }} apparmor.service"
+      loop: [is-enabled, is-active]
+      register: apparmor_service
+      changed_when: false
+      failed_when: false   # code différent de 0 = inactif ou désactivé
+
+    - name: "AppArmor | Compter les profils chargés"
+      ansible.builtin.command: /usr/sbin/apparmor_status
+      register: apparmor_profils
+      changed_when: false
+      failed_when: false   # codes 1 et 2 = désactivé ou aucun profil
+
+    # Le chemin est lu dans « apparmor=0 absent de <fichier> ».
+    # Dans grub.cfg, le CIS ne regarde que les lignes « linux ».
+    - name: "AppArmor | Chercher apparmor=0 dans la configuration de GRUB"
+      vars:
+        chemin: "{{ item.split(' absent de ')[1] }}"
+      ansible.builtin.command:
+        argv: [grep, -E, "{{ '^[[:space:]]*linux.*apparmor=0' if chemin == '/boot/grub/grub.cfg' else 'apparmor=0' }}", "{{ chemin }}"]
+      environment:
+        LC_ALL: C
+      loop: "{{ regles_a['1.3.1.2'].attendu | select('search', ' absent de ') | list }}"
+      register: apparmor_grub
+      changed_when: false
+      failed_when: false   # code 1 = rien trouvé, donc conforme
+
+    - name: "1.3.1.1 | Résultat"
+      vars:
+        ecarts: "{{ regles_a['1.3.1.1'].attendu | reject('in', apparmor_paquets.stdout_lines | default([])) | list }}"
+        panne: "{{ apparmor_paquets.rc | default(2) not in [0, 1] }}"
+      ansible.builtin.set_fact:
+        resultats_a: >-
+          {{ resultats_a | default([]) + [{'regle': '1.3.1.1',
+               'statut': 'ERROR' if panne else 'FAIL' if ecarts | length > 0 else 'PASS',
+               'detail': 'dpkg-query en panne' if panne
+                         else 'manque : ' ~ ecarts | join(', ') if ecarts | length > 0 else ''}] }}
+
+    - name: "1.3.1.2 | Résultat"
+      vars:
+        attendu: "{{ regles_a['1.3.1.2'].attendu }}"
+        etats: "{{ apparmor_service.results | map(attribute='stdout', default='') | list }}"
+        profils: "{{ apparmor_profils.stdout | default('') | regex_search('(\\d+) profiles are loaded', '\\1') | default(['0'], true) | first | int }}"
+        minimum: "{{ (attendu | select('match', 'profils_charges') | first).split('>=')[1] | int }}"
+        # Seul grub.cfg doit exister ; apparmor.cfg peut être absent.
+        grub_illisible: "{{ apparmor_grub.results | rejectattr('rc', 'in', [0, 1]) | rejectattr('stderr', 'search', 'apparmor.cfg: No such file') | list }}"
+        outil_absent: "{{ apparmor_profils.msg | default('') is search('No such file') and 'apparmor=installed' in apparmor_paquets.stdout_lines | default([]) }}"
+        panne: "{{ '' in etats or apparmor_profils.rc | default(4) not in [0, 1, 2] or outil_absent or grub_illisible | length > 0 }}"
+        ecarts: "{{ (attendu | select('match', 'apparmor.service=') | reject('in', etats | map('regex_replace', '^', 'apparmor.service=') | list) | map('regex_replace', '^', 'manque : ') | list)
+                    + (['profils_charges=' ~ profils ~ ', attendu >=' ~ minimum] if profils | int < minimum | int else [])
+                    + (apparmor_grub.results | selectattr('rc', 'equalto', 0) | map(attribute='item') | map('replace', 'absent de', 'trouvé dans') | list) }}"
+      ansible.builtin.set_fact:
+        resultats_a: >-
+          {{ resultats_a | default([]) + [{'regle': '1.3.1.2',
+               'statut': 'ERROR' if panne else 'FAIL' if ecarts | length > 0 else 'PASS',
+               'detail': 'état du service, des profils ou de GRUB illisible' if panne else ecarts | join(', ')}] }}
+
+# ===== GRUB =====
+# GRUB : un mot de passe est-il défini ? (droits de grub.cfg : bloc « Droits »)
+# awk s'arrête avant le hash : il n'est donc jamais lu ni affiché.
+- name: "GRUB"
+  tags: grub
+  ignore_errors: true
+  block:
+    - name: "1.4.1 | Lire le compte et le type de mot de passe"
+      ansible.builtin.command:
+        argv:
+          - awk
+          - '-F.'
+          - '/^set superusers/ {print} /^[[:space:]]*password_pbkdf2/ {sub(/^[[:space:]]+/, ""); print $1"."$2"."$3}'
+          - /boot/grub/grub.cfg
+      register: grub_mdp
+      changed_when: false
+      failed_when: false
+
+    # N'importe quel nom convient, mais il doit être le même sur les deux lignes.
+    - name: "1.4.1 | Résultat"
+      vars:
+        compte: "{{ grub_mdp.stdout | default('') | regex_search('set superusers=\"([^\"]+)\"', '\\1') | default(['<username>'], true) | first }}"
+        ecarts: "{{ regles_a['1.4.1'].attendu | map('replace', '<username>', compte) | reject('in', grub_mdp.stdout_lines | default([])) | list }}"
+        panne: "{{ grub_mdp.rc | default(1) != 0 }}"
+      ansible.builtin.set_fact:
+        resultats_a: >-
+          {{ resultats_a | default([]) + [{'regle': '1.4.1',
+               'statut': 'ERROR' if panne else 'FAIL' if ecarts | length > 0 else 'PASS',
+               'detail': 'grub.cfg illisible' if panne
+                         else 'manque : ' ~ ecarts | join(', ') if ecarts | length > 0 else ''}] }}
+
+# ===== Paramètres du noyau =====
+# Paramètres du noyau : la valeur est-elle bonne maintenant ET après un redémarrage ?
+- name: "Paramètres du noyau"
+  tags: noyau
+  ignore_errors: true
+  vars:
+    noyau_a: ["1.5.1", "1.5.3", "1.5.4", "1.5.5", "1.5.8", "1.5.9"]
+    # En dur : regles.yml ne donne qu'une valeur, les autres y sont en commentaire.
+    noyau_acceptees:
+      "1.5.3": ["1", "2", "3"]
+      "1.5.8": ["1", "2"]
+  block:
+    # « fs.suid_dumpable = 0 » -> « fs.suid_dumpable »
+    - name: "Noyau | Lire les valeurs actives"
+      ansible.builtin.command: "sysctl -n {{ regles_a[item].attendu[0].split(' = ')[0] }}"
+      loop: "{{ noyau_a }}"
+      register: noyau_actif
+      changed_when: false
+      failed_when: false
+
+    # Affiche les fichiers dans l'ordre où systemd les applique au démarrage.
+    # Écart au CIS : son script lit aussi /etc/sysctl.conf et le fichier d'UFW,
+    # que systemd-sysctl n'applique pas lui-même.
+    - name: "Noyau | Lire la configuration"
+      ansible.builtin.command: /usr/lib/systemd/systemd-sysctl --cat-config
+      register: noyau_config
+      changed_when: false
+      failed_when: false
+
+    - name: "Noyau | Résultat"
+      vars:
+        cle: "{{ regles_a[item].attendu[0].split(' = ')[0] }}"
+        valeur: "{{ regles_a[item].attendu[0].split(' = ')[1] }}"
+        acceptees: "{{ noyau_acceptees[item] | default([valeur]) }}"
+        lecture: "{{ noyau_actif.results | selectattr('item', 'equalto', item) | first }}"
+        active: "{{ lecture.stdout | default('') | trim }}"
+        # La dernière valeur lue l'emporte. « / » peut remplacer « . » dans le nom.
+        motif: "{{ '^[ \\t]*-?' ~ cle | replace('.', '[./]') ~ '[ \\t]*=[ \\t]*(\\S+)' }}"
+        configuree: "{{ noyau_config.stdout | default('') | regex_findall(motif, multiline=True) | last | default('absente') }}"
+        panne: "{{ lecture.rc | default(1) != 0 or active == '' or noyau_config.rc | default(1) != 0 }}"
+        conforme: "{{ active | string in acceptees | map('string') and configuree | string in acceptees | map('string') }}"
+        statut: "{{ 'ERROR' if panne else 'PASS' if conforme else 'FAIL' }}"
+        detail: "{{ 'sysctl ou systemd-sysctl en panne' if panne
+                    else 'active=' ~ active ~ ', configuration=' ~ configuree ~ ('' if conforme else ', attendu ' ~ acceptees | join(' ou ')) }}"
+      ansible.builtin.set_fact:
+        resultats_a: "{{ resultats_a | default([]) + [{'regle': item, 'statut': statut, 'detail': detail}] }}"
+      loop: "{{ noyau_a }}"
+
+# ===== Bannières =====
+# Le texte cache-t-il le système ? (droits des fichiers : bloc « Droits »)
+- name: "Bannières"
+  tags: bannieres
+  ignore_errors: true
+  vars:
+    # « absent » : statut si aucun fichier n'existe. Le CIS accepte l'absence de
+    # motd et d'issue, mais conseille de créer issue.net.
+    contenus:
+      - {regle: "1.6.1", fichiers: "{{ bannieres.motd }}", absent: PASS}
+      - {regle: "1.6.2", fichiers: "{{ bannieres.issue }}", absent: PASS}
+      - {regle: "1.6.3", fichiers: "{{ bannieres.issue_net }}", absent: FAIL}
+  block:
+    # Ces deux tâches servent aussi au bloc « Droits », d'où les tags en plus.
+    - name: "Bannières | Trouver les fichiers"
+      tags: [grub, fichiers]
+      ansible.builtin.find:
+        paths: [/etc, /run, /usr/lib, /etc/motd.d, /run/motd.d, /usr/lib/motd.d, /etc/issue.d, /run/issue.d, /usr/lib/issue.d]
+        file_type: any   # pour garder aussi les liens
+      register: bannieres_trouvees
+      failed_when: false
+
+    - name: "Bannières | Classer les fichiers"
+      tags: [grub, fichiers]
+      vars:
+        chemins: "{{ bannieres_trouvees.files | default([]) | rejectattr('isdir') | map(attribute='path') | list }}"
+      ansible.builtin.set_fact:
+        bannieres:
+          ok: "{{ bannieres_trouvees.examined | default(0) > 0 }}"
+          motd: "{{ chemins | select('match', '^/etc/motd(\\.d/.+)?$') | list }}"
+          motd_tous: "{{ chemins | select('match', '^/(etc|run|usr/lib)/motd(\\.d/.+)?$') | list }}"
+          issue: "{{ chemins | select('match', '^(/etc/issue|/(etc|run|usr/lib)/issue\\.d/.+)$') | list }}"
+          issue_net: "{{ chemins | select('equalto', '/etc/issue.net') | list }}"
+
+    # Même recherche que le CIS : \m, \r, \s, \v ou le mot « debian ».
+    # /dev/null évite que grep attende une saisie s'il n'y a aucun fichier.
+    - name: "Bannières | Chercher les textes interdits"
+      vars:
+        interdits: "{{ regles_a[item.regle].attendu | map('replace', 'absent=', '') | map('regex_escape') | map('regex_replace', '^(\\w+)$', '\\\\b\\1\\\\b') | join('|') }}"
+      ansible.builtin.command:
+        argv: "{{ ['grep', '-Pioha', '--', interdits] + item.fichiers + ['/dev/null'] }}"
+      loop: "{{ contenus }}"
+      loop_control:
+        label: "{{ item.regle }}"
+      register: bannieres_texte
+      changed_when: false
+      failed_when: false   # code 1 = rien trouvé, donc conforme
+
+    - name: "Bannières | Résultat du contenu"
+      vars:
+        lecture: "{{ bannieres_texte.results | selectattr('item.regle', 'equalto', item.regle) | first }}"
+        panne: "{{ not bannieres.ok or lecture.rc | default(2) not in [0, 1] }}"
+        aucun_fichier: "{{ item.fichiers | length == 0 }}"
+        statut: "{{ 'ERROR' if panne else item.absent if aucun_fichier else 'FAIL' if lecture.rc == 0 else 'PASS' }}"
+        detail: "{{ 'bannière illisible' if panne
+                    else 'fichier absent' if aucun_fichier
+                    else 'trouvé : ' ~ lecture.stdout_lines | unique | join(', ') if lecture.rc == 0
+                    else 'texte à relire selon la politique du site' }}"
+      ansible.builtin.set_fact:
+        resultats_a: "{{ resultats_a | default([]) + [{'regle': item.regle, 'statut': statut, 'detail': detail}] }}"
+      loop: "{{ contenus }}"
+      loop_control:
+        label: "{{ item.regle }}"
+
+# ===== Droits (GRUB, bannières et fichiers sensibles) =====
+# Une seule boucle pour les 14 règles de mode, propriétaire et groupe.
+# « absent » est le statut à donner si aucun fichier n'existe : il suit le CIS,
+# qui accepte l'absence de motd, gshadow- et opasswd.
+# Écart au CIS (1.6.6) : /etc/update-motd.d/* n'est pas contrôlé, car ce sont des
+# scripts. Le mode 0644 leur retirerait l'exécution et ils ne marcheraient plus.
+- name: "Droits"
+  tags: [grub, bannieres, fichiers]
+  ignore_errors: true
+  vars:
+    droits:
+      - {regle: "1.4.2", fichiers: [/boot/grub/grub.cfg], absent: ERROR}
+      - {regle: "1.6.6", fichiers: "{{ bannieres.motd_tous }}", absent: "{{ 'PASS' if bannieres.ok else 'ERROR' }}"}
+      - {regle: "1.6.7", fichiers: "{{ bannieres.issue }}", absent: "{{ 'FAIL' if bannieres.ok else 'ERROR' }}"}
+      - {regle: "1.6.8", fichiers: "{{ bannieres.issue_net }}", absent: "{{ 'FAIL' if bannieres.ok else 'ERROR' }}"}
+      - {regle: "7.1.1", fichiers: [/etc/passwd], absent: FAIL}
+      - {regle: "7.1.2", fichiers: [/etc/passwd-], absent: FAIL}
+      - {regle: "7.1.3", fichiers: [/etc/group], absent: FAIL}
+      - {regle: "7.1.4", fichiers: [/etc/group-], absent: FAIL}
+      - {regle: "7.1.5", fichiers: [/etc/shadow], absent: FAIL}
+      - {regle: "7.1.6", fichiers: [/etc/shadow-], absent: FAIL}
+      - {regle: "7.1.7", fichiers: [/etc/gshadow], absent: FAIL}
+      - {regle: "7.1.8", fichiers: [/etc/gshadow-], absent: PASS}
+      - {regle: "7.1.9", fichiers: [/etc/shells], absent: FAIL}
+      - {regle: "7.1.10", fichiers: [/etc/security/opasswd, /etc/security/opasswd.old], absent: PASS}
+  block:
+    - name: "Droits | Lire les droits des fichiers"
+      ansible.builtin.stat:
+        path: "{{ item.1 }}"
+        follow: true   # comme stat -L dans le CIS
+        get_checksum: false
+        get_mime: false
+        get_attributes: false
+      loop: "{{ droits | subelements('fichiers') }}"
+      loop_control:
+        label: "{{ item.0.regle }} {{ item.1 }}"
+      register: droits_lus
+      failed_when: false
+
+    # « Ou plus strict » se vérifie bit par bit. On écrit les deux modes en binaire :
+    #   attendu 0640 = 000110100000
+    #   réel    0604 = 000110000100
+    # Un 1 dans le réel en face d'un 0 dans l'attendu est un droit en trop : FAIL.
+    - name: "Droits | Résultat"
+      vars:
+        voulu: "{{ dict(regles_a[item.regle].attendu | map('split', '=')) }}"
+        groupes: "{{ [voulu.group, 'root'] }}"   # shadow et gshadow : root aussi accepté
+        lus: "{{ droits_lus.results | selectattr('item.0.regle', 'equalto', item.regle) | list }}"
+        panne: "{{ lus | rejectattr('stat', 'defined') | list | length > 0 }}"
+        presents: "{{ lus | selectattr('stat', 'defined') | selectattr('stat.exists') | list }}"
+        ecarts: >-
+          {% for f in presents %}
+          {% set reel = '{0:012b}'.format(f.stat.mode | int(base=8)) %}
+          {% set maxi = '{0:012b}'.format(voulu.mode | int(base=8)) %}
+          {% set nom = f.item.1 ~ ' ' if lus | length > 1 else '' %}
+          {% if '10' in reel | zip(maxi) | map('join') | list %}{{ nom }}mode={{ f.stat.mode }}, attendu {{ voulu.mode }};{% endif %}
+          {% if f.stat.pw_name | default(f.stat.uid) != voulu.owner %}{{ nom }}owner={{ f.stat.pw_name | default(f.stat.uid) }}, attendu {{ voulu.owner }};{% endif %}
+          {% if f.stat.gr_name | default(f.stat.gid) not in groupes %}{{ nom }}group={{ f.stat.gr_name | default(f.stat.gid) }}, attendu {{ groupes | unique | join(' ou ') }};{% endif %}
+          {% endfor %}
+        liste_ecarts: "{{ ecarts.split(';') | map('trim') | select | list }}"
+        statut: "{{ 'ERROR' if panne else item.absent if presents | length == 0 else 'FAIL' if liste_ecarts | length > 0 else 'PASS' }}"
+        detail: "{{ 'fichier ou droits illisibles' if statut == 'ERROR' else 'fichier absent' if presents | length == 0 else liste_ecarts | join(' ; ') }}"
+      ansible.builtin.set_fact:
+        resultats_a: "{{ resultats_a | default([]) + [{'regle': item.regle, 'statut': statut, 'detail': detail}] }}"
+      loop: "{{ droits }}"
+      loop_control:
+        label: "{{ item.regle }}"
+
+# ===== Fichiers SUID et SGID =====
+# Fichiers SUID et SGID : les lister, pour qu'une personne vérifie qu'ils sont légitimes.
+- name: "Fichiers SUID et SGID"
+  tags: suid
+  ignore_errors: true
+  block:
+    - name: "7.1.13 | Lister les systèmes de fichiers"
+      ansible.builtin.command: findmnt -Dkerno FSTYPE,TARGET,OPTIONS
+      register: suid_montages
+      changed_when: false
+      failed_when: false
+
+    # Comme le CIS, on ignore les montages réseau ou virtuels, et ceux en noexec ou nosuid.
+    # find est lancé en commande : le module Ansible n'a pas l'option -xdev.
+    - name: "7.1.13 | Chercher les fichiers SUID et SGID"
+      vars:
+        dossiers: "{{ suid_montages.stdout_lines | default([])
+                      | reject('match', '(nfs|proc|smb|vfat|iso9660|efivarfs|selinuxfs)')
+                      | reject('search', ' /run/user/')
+                      | reject('search', 'noexec|nosuid')
+                      | map('split') | map(attribute=1) | list }}"
+      ansible.builtin.command:
+        argv: "{{ ['find'] + (dossiers or ['/']) + ['-xdev', '-type', 'f', '-perm', '/6000', '-printf', '%m %p\\n'] }}"
+      register: suid_fichiers
+      changed_when: false
+      failed_when: false
+
+    # Premier chiffre du mode : 4 = SUID, 2 = SGID, 6 = les deux.
+    - name: "7.1.13 | Résultat"
+      vars:
+        suid: "{{ suid_fichiers.stdout_lines | default([]) | select('match', '[4567]... ') | list }}"
+        sgid: "{{ suid_fichiers.stdout_lines | default([]) | select('match', '[2367]... ') | list }}"
+        panne: "{{ suid_montages.rc | default(1) != 0 or suid_fichiers.rc | default(1) != 0 }}"
+      ansible.builtin.set_fact:
+        suid_liste: {SUID: "{{ suid }}", SGID: "{{ sgid }}"}
+        resultats_a: >-
+          {{ resultats_a | default([]) + [{'regle': '7.1.13',
+               'statut': 'ERROR' if panne else 'MANUEL',
+               'detail': 'recherche incomplète' if panne
+                         else suid | length ~ ' SUID et ' ~ sgid | length ~ ' SGID à contrôler, voir la liste'}] }}
+
+    - name: "7.1.13 | Liste à contrôler à la main"
       ansible.builtin.debug:
-        msg: >-
-          1.1.1.1 :
-          {{ 'PASS' if cramfs_disque.matched == 0
-             else 'ERROR' if cramfs_charge.rc != 0 or cramfs_config.rc != 0
-             else 'FAIL' if charge | length > 0
-             else 'PASS' if regles_a['1.1.1.1'].attendu is subset(config)
-             else 'FAIL' }}
+        var: suid_liste
+
+# ===== Utilisateurs et groupes =====
+# Utilisateurs et groupes : y a-t-il des comptes sans mot de passe ou des doublons ?
+# Chaque programme awk affiche une ligne par anomalie. Il n'affiche jamais de hash.
+- name: "Utilisateurs et groupes"
+  tags: comptes
+  ignore_errors: true
+  vars:
+    comptes_a:
+      - regle: "7.2.1"
+        compteur: comptes_sans_x_dans_passwd
+        awk: '$2 != "x" {print $1}'
+        fichiers: [/etc/passwd]
+      - regle: "7.2.2"
+        compteur: comptes_mot_de_passe_vide
+        awk: '$2 == "" {print $1}'
+        fichiers: [/etc/shadow]
+      # NR==FNR : vrai pour le premier fichier, dont on retient les GID
+      - regle: "7.2.3"
+        compteur: gid_absents_de_group
+        awk: 'NR==FNR {gid[$3]; next} !($4 in gid) {print $1 " (GID " $4 ")"}'
+        fichiers: [/etc/group, /etc/passwd]
+      - regle: "7.2.4"
+        compteur: membres_du_groupe_shadow
+        awk: '$1 == "shadow" && $4 != "" {gsub(",", "\n", $4); print $4}'
+        fichiers: [/etc/group]
+      - regle: "7.2.4"
+        compteur: comptes_avec_shadow_en_groupe_principal
+        awk: 'NR==FNR {if ($1 == "shadow") gid = $3; next} $4 == gid {print $1}'
+        fichiers: [/etc/group, /etc/passwd]
+      # vu[...]++ == 1 : vrai à la deuxième apparition, donc pour un doublon
+      - {regle: "7.2.5", compteur: uid_en_double, awk: 'vu[$3]++ == 1 {print $3}', fichiers: [/etc/passwd]}
+      - {regle: "7.2.6", compteur: gid_en_double, awk: 'vu[$3]++ == 1 {print $3}', fichiers: [/etc/group]}
+      - {regle: "7.2.7", compteur: noms_utilisateur_en_double, awk: 'vu[$1]++ == 1 {print $1}', fichiers: [/etc/passwd]}
+      - {regle: "7.2.8", compteur: noms_groupe_en_double, awk: 'vu[$1]++ == 1 {print $1}', fichiers: [/etc/group]}
+  block:
+    - name: "Comptes | Chercher les anomalies"
+      ansible.builtin.command:
+        argv: "{{ ['awk', '-F:', item.awk] + item.fichiers }}"
+      loop: "{{ comptes_a }}"
+      loop_control:
+        label: "{{ item.regle }} {{ item.compteur }}"
+      register: comptes_anomalies
+      changed_when: false
+      failed_when: false
+
+    - name: "Comptes | Résultat"
+      vars:
+        voulu: "{{ dict(regles_a[item].attendu | map('split', '=')) }}"
+        lectures: "{{ comptes_anomalies.results | selectattr('item.regle', 'equalto', item) | list }}"
+        panne: "{{ lectures | map(attribute='rc', default=1) | select('ne', 0) | list | length > 0 }}"
+        ecarts: >-
+          {% for l in lectures %}
+          {% set nombre = l.stdout_lines | default([]) | length %}
+          {% if nombre != voulu[l.item.compteur] | int %}{{ l.item.compteur }}={{ nombre }}, attendu {{ voulu[l.item.compteur] }} : {{ l.stdout_lines | join(', ') }};{% endif %}
+          {% endfor %}
+        liste_ecarts: "{{ ecarts.split(';') | map('trim') | select | list }}"
+        statut: "{{ 'ERROR' if panne else 'FAIL' if liste_ecarts | length > 0 else 'PASS' }}"
+        detail: "{{ 'fichier de comptes illisible' if panne else liste_ecarts | join(' ; ') }}"
+      ansible.builtin.set_fact:
+        resultats_a: "{{ resultats_a | default([]) + [{'regle': item, 'statut': statut, 'detail': detail}] }}"
+      loop: "{{ comptes_a | map(attribute='regle') | unique | list }}"
+
+# ===== Bilan =====
+# Compare les règles de regles.yml aux résultats, puis affiche une ligne par règle.
+# Il porte tous les tags, pour s'afficher aussi quand on lance une seule famille.
+- name: "Bilan"
+  tags: [modules, montage, mises_a_jour, apparmor, grub, noyau, bannieres, fichiers, suid, comptes]
+  vars:
+    # Faux si on ne lance que certaines familles, par exemple --tags noyau
+    audit_complet: "{{ ansible_run_tags | intersect(['all', 'partie_a']) | length > 0 }}"
+    statuts: "{{ resultats_a | map(attribute='statut') | list }}"
+    lignes: |
+      {% for regle in regles_a %}
+      {% for r in resultats_a if r.regle == regle %}
+      {{ regle }} : {{ r.statut }}{{ ' (' ~ r.detail ~ ')' if r.detail else '' }}
+      {% endfor %}
+      {% endfor %}
+  block:
+    # groupby range les résultats par numéro : un doublon a un deuxième résultat.
+    - name: "Bilan | Chercher les règles manquantes ou en double"
+      ansible.builtin.set_fact:
+        manquantes: "{{ regles_a | reject('in', resultats_a | default([]) | map(attribute='regle') | list) | list }}"
+        doublons: "{{ resultats_a | default([]) | groupby('regle') | selectattr('1.1', 'defined') | map(attribute=0) | list }}"
+
+    - name: "Bilan | Mettre en ERROR les règles sans résultat"
+      ansible.builtin.set_fact:
+        resultats_a: "{{ resultats_a | default([]) + [{'regle': item, 'statut': 'ERROR', 'detail': 'aucun résultat'}] }}"
+      loop: "{{ manquantes }}"
+      when: audit_complet
+
+    - name: "Bilan | Résultat de chaque règle"
+      ansible.builtin.debug:
+        msg: "{{ lignes.splitlines() }}"
+
+    - name: "Bilan | Nombre de règles par statut"
+      ansible.builtin.debug:
+        msg:
+          - "PASS : {{ statuts | select('equalto', 'PASS') | length }}"
+          - "FAIL : {{ statuts | select('equalto', 'FAIL') | length }}"
+          - "ERROR : {{ statuts | select('equalto', 'ERROR') | length }}"
+          - "MANUEL : {{ statuts | select('equalto', 'MANUEL') | length }}"
+          - "NON APPLICABLE : {{ statuts | select('equalto', 'NON APPLICABLE') | length }}"
+          - "TOTAL : {{ regles_a | length - manquantes | length }} règles auditées sur {{ regles_a | length }}"
+          - "{{ 'MANQUANTES' if audit_complet else 'NON LANCÉES (autres familles)' }} : {{ manquantes | join(', ') or 'aucune' }}"
+          - "EN DOUBLE : {{ doublons | join(', ') or 'aucune' }}"
