@@ -1,1 +1,54 @@
-regles_c: {}
+regles_c:
+  # --- sudo (5.2) ---
+  "5.2.1":
+    titre: "Installer sudo"
+    niveau: L1
+    pourquoi: "Sans sudo, il faut se connecter en root pour administrer le serveur. On ne sait alors plus qui a fait quoi."
+    attendu:
+      - "sudo=installed"
+    corriger: false
+    justification: ""
+  "5.2.2":
+    titre: "Obliger sudo à utiliser un pseudo-terminal"
+    niveau: L1
+    pourquoi: "Un programme piégé lancé avec sudo peut laisser un processus caché qui continue avec les droits administrateur. use_pty lance la commande dans un terminal à part pour éviter ça."
+    attendu:
+      - "Defaults use_pty"
+    corriger: false
+    justification: ""
+  "5.2.3":
+    titre: "Enregistrer les commandes sudo dans un journal"
+    niveau: L1
+    pourquoi: "Après une attaque, il faut savoir qui a lancé quelle commande. Sans journal, on ne peut pas le retrouver."
+    attendu:
+      - 'Defaults logfile="/var/log/sudo.log"'
+    corriger: false
+    justification: ""
+  "5.2.5":
+    # Valeur interdite : elle ne doit apparaître nulle part.
+    titre: "Ne jamais dispenser de mot de passe avec !authenticate"
+    niveau: L1
+    pourquoi: "Avec !authenticate, sudo ne demande plus de mot de passe. Un attaquant qui prend une session ouverte devient administrateur tout de suite."
+    attendu:
+      - "!authenticate=absent"
+    corriger: false
+    justification: ""
+  "5.2.6":
+    # Valeur maximale en minutes, plus petit accepté, négatif interdit.
+    titre: "Redemander le mot de passe sudo après 15 minutes"
+    niveau: L1
+    pourquoi: "sudo retient le mot de passe un moment. Plus ce délai est long, plus quelqu'un qui trouve la session ouverte peut en profiter."
+    attendu:
+      - "timestamp_timeout=15"
+    corriger: false
+    justification: ""
+  "5.2.7":
+    # Le groupe doit exister et rester vide : personne ne peut alors utiliser su.
+    titre: "Bloquer la commande su"
+    niveau: L1
+    pourquoi: "su permet de devenir root sans noter les commandes lancées ensuite. En la bloquant, tout le monde passe par sudo, qui garde une trace."
+    attendu:
+      - "auth required pam_wheel.so use_uid group=sugroup"
+      - "sugroup=vide"
+    corriger: false
+    justification: ""

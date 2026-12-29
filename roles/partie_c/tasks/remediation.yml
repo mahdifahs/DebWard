@@ -1,0 +1,106 @@
+---
+# Corrections de la partie c
+# visudo vérifie chaque fichier sudo avant de l'enregistrer : une erreur bloquerait sudo.
+
+# --- sudo (5.2) ---
+
+- name: "5.2.1 | Correction | sudo installé"
+  tags: "5.2.1"
+  when: regles_c['5.2.1'].corriger | bool or tout_corriger | default(false) | bool
+  ansible.builtin.apt:
+    name: sudo
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: "5.2.2 | Correction | sudo use_pty"
+  tags: "5.2.2"
+  when: regles_c['5.2.2'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.2.2 | Lister les fichiers sudo"
+      ansible.builtin.find:
+        paths: /etc/sudoers.d
+      register: sudo_pty_fichiers
+
+    - name: "5.2.2 | Remplacer !use_pty par use_pty"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '!use_pty'
+        replace: 'use_pty'
+        validate: /usr/sbin/visudo -cf %s
+      loop: "{{ ['/etc/sudoers'] + sudo_pty_fichiers.files | map(attribute='path') | list }}"
+
+    - name: "5.2.2 | Écrire le réglage"
+      ansible.builtin.copy:
+        dest: /etc/sudoers.d/60-cis-use-pty
+        content: "{{ regles_c['5.2.2'].attendu[0] }}\n"
+        owner: root
+        group: root
+        mode: "0440"
+        validate: /usr/sbin/visudo -cf %s
+
+- name: "5.2.3 | Correction | journal de sudo"
+  tags: "5.2.3"
+  when: regles_c['5.2.3'].corriger | bool or tout_corriger | default(false) | bool
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/60-cis-logfile
+    content: "{{ regles_c['5.2.3'].attendu[0] }}\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: "5.2.5 | Correction | !authenticate interdit"
+  tags: "5.2.5"
+  when: regles_c['5.2.5'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.2.5 | Lister les fichiers sudo"
+      ansible.builtin.find:
+        paths: /etc/sudoers.d
+      register: sudo_mdp_fichiers
+
+    - name: "5.2.5 | Remplacer !authenticate par authenticate"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '!authenticate'
+        replace: 'authenticate'
+        validate: /usr/sbin/visudo -cf %s
+      loop: "{{ ['/etc/sudoers'] + sudo_mdp_fichiers.files | map(attribute='path') | list }}"
+
+- name: "5.2.6 | Correction | délai de sudo"
+  tags: "5.2.6"
+  when: regles_c['5.2.6'].corriger | bool or tout_corriger | default(false) | bool
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/60-cis-timeout
+    content: "Defaults {{ regles_c['5.2.6'].attendu[0] }}\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: "5.2.7 | Correction | su bloquée"
+  tags: "5.2.7"
+  when: regles_c['5.2.7'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.2.7 | Créer le groupe sugroup"
+      ansible.builtin.group:
+        name: sugroup
+        state: present
+
+    - name: "5.2.7 | Lire les membres du groupe"
+      ansible.builtin.command: getent group sugroup
+      register: su_membres
+      changed_when: false
+
+    - name: "5.2.7 | Vider le groupe"
+      ansible.builtin.command: gpasswd -M "" sugroup
+      when: not su_membres.stdout.endswith(':')
+      changed_when: true
+
+    - name: "5.2.7 | Réserver su aux membres du groupe"
+      # Placée après pam_rootok : root peut toujours utiliser su.
+      ansible.builtin.lineinfile:
+        path: /etc/pam.d/su
+        regexp: '^\s*auth\s+\S+\s+pam_wheel\.so'
+        insertafter: '^\s*auth\s+sufficient\s+pam_rootok\.so'
+        line: "{{ regles_c['5.2.7'].attendu[0] }}"

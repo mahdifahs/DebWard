@@ -1,2 +1,126 @@
 ---
 # Audits de la partie c
+
+# --- sudo (5.2) ---
+
+- name: "5.2.1 | Audit | sudo installé"
+  tags: "5.2.1"
+  block:
+    - name: "5.2.1 | Lire l'état du paquet sudo"
+      ansible.builtin.command: dpkg-query -W -f='${Package}=${db:Status-Status}' sudo
+      register: sudo_paquet
+      changed_when: false
+      failed_when: false
+
+    - name: "5.2.1 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.2.1 :
+          {{ 'ERROR' if sudo_paquet.rc > 1
+             else 'PASS' if regles_c['5.2.1'].attendu is subset(sudo_paquet.stdout_lines)
+             else 'FAIL' }}
+
+- name: "5.2.2 | Audit | sudo use_pty"
+  tags: "5.2.2"
+  block:
+    - name: "5.2.2 | Lire les réglages Defaults de sudo"
+      ansible.builtin.command: grep -rhE "^\s*Defaults" /etc/sudoers /etc/sudoers.d/
+      register: sudo_pty
+      changed_when: false
+      failed_when: false
+
+    - name: "5.2.2 | Résultat"
+      vars:
+        lignes: "{{ sudo_pty.stdout_lines | map('split') | map('join', ' ') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.2.2 :
+          {{ 'ERROR' if sudo_pty.rc > 1
+             else 'FAIL' if '!use_pty' in sudo_pty.stdout
+             else 'PASS' if regles_c['5.2.2'].attendu is subset(lignes)
+             else 'FAIL' }}
+
+- name: "5.2.3 | Audit | journal de sudo"
+  tags: "5.2.3"
+  block:
+    - name: "5.2.3 | Lire les réglages Defaults de sudo"
+      ansible.builtin.command: grep -rhE "^\s*Defaults" /etc/sudoers /etc/sudoers.d/
+      register: sudo_journal
+      changed_when: false
+      failed_when: false
+
+    - name: "5.2.3 | Résultat"
+      vars:
+        lignes: "{{ sudo_journal.stdout_lines | map('split') | map('join', ' ') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.2.3 :
+          {{ 'ERROR' if sudo_journal.rc > 1
+             else 'PASS' if regles_c['5.2.3'].attendu is subset(lignes)
+             else 'FAIL' }}
+
+- name: "5.2.5 | Audit | !authenticate interdit"
+  tags: "5.2.5"
+  block:
+    - name: "5.2.5 | Chercher !authenticate hors commentaires"
+      ansible.builtin.command: grep -rhE "^\s*[^#].*!authenticate" /etc/sudoers /etc/sudoers.d/
+      register: sudo_sans_mdp
+      changed_when: false
+      failed_when: false
+
+    - name: "5.2.5 | Résultat"
+      # grep : 0 = trouvé (mauvais), 1 = absent (bon), 2 = erreur.
+      ansible.builtin.debug:
+        msg: >-
+          5.2.5 :
+          {{ 'ERROR' if sudo_sans_mdp.rc > 1
+             else 'PASS' if sudo_sans_mdp.rc == 1
+             else 'FAIL' }}
+
+- name: "5.2.6 | Audit | délai de sudo"
+  tags: "5.2.6"
+  block:
+    - name: "5.2.6 | Lire les réglages Defaults de sudo"
+      ansible.builtin.command: grep -rhE "^\s*Defaults" /etc/sudoers /etc/sudoers.d/
+      register: sudo_delai
+      changed_when: false
+      failed_when: false
+
+    - name: "5.2.6 | Résultat"
+      vars:
+        delais: "{{ sudo_delai.stdout | regex_findall('timestamp_timeout *= *(-?[0-9.]+)') | map('float') | list }}"
+        maximum: "{{ regles_c['5.2.6'].attendu[0].split('=')[1] | float }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.2.6 :
+          {{ 'ERROR' if sudo_delai.rc > 1
+             else 'FAIL' if delais | length == 0
+             else 'PASS' if delais | min >= 0 and delais | max <= maximum | float
+             else 'FAIL' }}
+
+- name: "5.2.7 | Audit | su bloquée"
+  tags: "5.2.7"
+  block:
+    - name: "5.2.7 | Lire la configuration de su"
+      ansible.builtin.command: grep -E "^\s*auth" /etc/pam.d/su
+      register: su_pam
+      changed_when: false
+      failed_when: false
+
+    - name: "5.2.7 | Lire le groupe sugroup"
+      ansible.builtin.command: getent group sugroup
+      register: su_groupe
+      changed_when: false
+      failed_when: false
+
+    - name: "5.2.7 | Résultat"
+      vars:
+        lignes: "{{ su_pam.stdout_lines | map('split') | map('join', ' ') | list }}"
+        # Une ligne de groupe vide se termine par « : », sans membre derrière.
+        groupe: "{{ ['sugroup=vide'] if su_groupe.stdout.endswith(':') else [] }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.2.7 :
+          {{ 'ERROR' if su_pam.rc > 1
+             else 'PASS' if regles_c['5.2.7'].attendu is subset(lignes + groupe)
+             else 'FAIL' }}

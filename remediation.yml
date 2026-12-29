@@ -1,0 +1,17 @@
+# Applique les corrections choisies.
+# Par défaut, rien n'est modifié : une règle n'est corrigée que si « corriger: true »
+# dans son fichier de règles, ou si on lance avec -e tout_corriger=true.
+- name: Correction DebWard
+  hosts: cible
+  become: true
+  vars_files:
+    - regles/partie_a/regles.yml
+    - regles/partie_b/regles.yml
+    - regles/partie_c/regles.yml
+  tasks:
+    # Les parties A et B s'ajoutent ici, sur le même modèle.
+    - name: Partie C
+      tags: partie_c
+      ansible.builtin.import_role:
+        name: partie_c
+        tasks_from: remediation
