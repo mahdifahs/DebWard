@@ -1,0 +1,1150 @@
+
+PLAY [Audit DebWard] ***********************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [debian]
+
+TASK [partie_a : Modules | Chercher les dossiers des modules sur le disque] ****
+ok: [debian]
+
+TASK [partie_a : Modules | Lister les modules chargés] *************************
+ok: [debian]
+
+TASK [partie_a : Modules | Lire la configuration de modprobe] ******************
+ok: [debian]
+
+TASK [partie_a : Modules | Résultat] *******************************************
+ok: [debian] => (item=1.1.1.1)
+ok: [debian] => (item=1.1.1.2)
+ok: [debian] => (item=1.1.1.3)
+ok: [debian] => (item=1.1.1.4)
+ok: [debian] => (item=1.1.1.5)
+ok: [debian] => (item=1.1.1.9)
+ok: [debian] => (item=1.1.1.10)
+
+TASK [partie_a : Montage | Lire les options de montage] ************************
+ok: [debian] => (item=/tmp)
+ok: [debian] => (item=/dev/shm)
+
+TASK [partie_a : Montage | Savoir si systemd montera /tmp au démarrage] ********
+ok: [debian]
+
+TASK [partie_a : Montage | Résultat : montage séparé] **************************
+ok: [debian] => (item=1.1.2.1.1)
+ok: [debian] => (item=1.1.2.2.1)
+
+TASK [partie_a : Montage | Résultat : options] *********************************
+ok: [debian] => (item=1.1.2.1.2)
+ok: [debian] => (item=1.1.2.1.3)
+ok: [debian] => (item=1.1.2.1.4)
+ok: [debian] => (item=1.1.2.2.2)
+ok: [debian] => (item=1.1.2.2.3)
+ok: [debian] => (item=1.1.2.2.4)
+
+TASK [partie_a : 1.2.2.1 | Trouver la liste des paquets connue d'apt] **********
+ok: [debian]
+
+TASK [partie_a : 1.2.2.1 | Simuler la mise à jour (-s : rien n'est installé)] ***
+ok: [debian]
+
+TASK [partie_a : 1.2.2.1 | Chercher la demande de redémarrage] *****************
+ok: [debian]
+
+TASK [partie_a : 1.2.2.1 | Résultat] *******************************************
+ok: [debian]
+
+TASK [partie_a : AppArmor | Lire l'état des paquets] ***************************
+ok: [debian]
+
+TASK [partie_a : AppArmor | Lire l'état du service] ****************************
+ok: [debian] => (item=is-enabled)
+ok: [debian] => (item=is-active)
+
+TASK [partie_a : AppArmor | Compter les profils chargés] ***********************
+ok: [debian]
+
+TASK [partie_a : AppArmor | Chercher apparmor=0 dans la configuration de GRUB] ***
+ok: [debian] => (item=apparmor=0 absent de /boot/grub/grub.cfg)
+ok: [debian] => (item=apparmor=0 absent de /etc/default/grub.d/apparmor.cfg)
+
+TASK [partie_a : 1.3.1.1 | Résultat] *******************************************
+ok: [debian]
+
+TASK [partie_a : 1.3.1.2 | Résultat] *******************************************
+ok: [debian]
+
+TASK [partie_a : 1.4.1 | Lire le compte et le type de mot de passe] ************
+ok: [debian]
+
+TASK [partie_a : 1.4.1 | Résultat] *********************************************
+ok: [debian]
+
+TASK [partie_a : Noyau | Lire les valeurs actives] *****************************
+ok: [debian] => (item=1.5.1)
+ok: [debian] => (item=1.5.3)
+ok: [debian] => (item=1.5.4)
+ok: [debian] => (item=1.5.5)
+ok: [debian] => (item=1.5.8)
+ok: [debian] => (item=1.5.9)
+
+TASK [partie_a : Noyau | Lire la configuration] ********************************
+ok: [debian]
+
+TASK [partie_a : Noyau | Résultat] *********************************************
+ok: [debian] => (item=1.5.1)
+ok: [debian] => (item=1.5.3)
+ok: [debian] => (item=1.5.4)
+ok: [debian] => (item=1.5.5)
+ok: [debian] => (item=1.5.8)
+ok: [debian] => (item=1.5.9)
+
+TASK [partie_a : Bannières | Trouver les fichiers] *****************************
+ok: [debian]
+
+TASK [partie_a : Bannières | Classer les fichiers] *****************************
+ok: [debian]
+
+TASK [partie_a : Bannières | Chercher les textes interdits] ********************
+ok: [debian] => (item=1.6.1)
+ok: [debian] => (item=1.6.2)
+ok: [debian] => (item=1.6.3)
+
+TASK [partie_a : Bannières | Résultat du contenu] ******************************
+ok: [debian] => (item=1.6.1)
+ok: [debian] => (item=1.6.2)
+ok: [debian] => (item=1.6.3)
+
+TASK [partie_a : Droits | Lire les droits des fichiers] ************************
+ok: [debian] => (item=1.4.2 /boot/grub/grub.cfg)
+ok: [debian] => (item=1.6.6 /etc/motd)
+ok: [debian] => (item=1.6.7 /etc/issue)
+ok: [debian] => (item=1.6.8 /etc/issue.net)
+ok: [debian] => (item=7.1.1 /etc/passwd)
+ok: [debian] => (item=7.1.2 /etc/passwd-)
+ok: [debian] => (item=7.1.3 /etc/group)
+ok: [debian] => (item=7.1.4 /etc/group-)
+ok: [debian] => (item=7.1.5 /etc/shadow)
+ok: [debian] => (item=7.1.6 /etc/shadow-)
+ok: [debian] => (item=7.1.7 /etc/gshadow)
+ok: [debian] => (item=7.1.8 /etc/gshadow-)
+ok: [debian] => (item=7.1.9 /etc/shells)
+ok: [debian] => (item=7.1.10 /etc/security/opasswd)
+ok: [debian] => (item=7.1.10 /etc/security/opasswd.old)
+
+TASK [partie_a : Droits | Résultat] ********************************************
+ok: [debian] => (item=1.4.2)
+ok: [debian] => (item=1.6.6)
+ok: [debian] => (item=1.6.7)
+ok: [debian] => (item=1.6.8)
+ok: [debian] => (item=7.1.1)
+ok: [debian] => (item=7.1.2)
+ok: [debian] => (item=7.1.3)
+ok: [debian] => (item=7.1.4)
+ok: [debian] => (item=7.1.5)
+ok: [debian] => (item=7.1.6)
+ok: [debian] => (item=7.1.7)
+ok: [debian] => (item=7.1.8)
+ok: [debian] => (item=7.1.9)
+ok: [debian] => (item=7.1.10)
+
+TASK [partie_a : 7.1.13 | Lister les systèmes de fichiers] *********************
+ok: [debian]
+
+TASK [partie_a : 7.1.13 | Chercher les fichiers SUID et SGID] ******************
+ok: [debian]
+
+TASK [partie_a : 7.1.13 | Résultat] ********************************************
+ok: [debian]
+
+TASK [partie_a : 7.1.13 | Liste à contrôler à la main] *************************
+ok: [debian] => {
+    "suid_liste": {
+        "SGID": [
+            "2755 /usr/sbin/unix_chkpwd",
+            "2755 /usr/bin/dotlockfile",
+            "2755 /usr/bin/chage",
+            "2755 /usr/bin/expiry",
+            "2755 /usr/bin/ssh-agent",
+            "2755 /usr/bin/crontab"
+        ],
+        "SUID": [
+            "4755 /usr/bin/gpasswd",
+            "4755 /usr/bin/umount",
+            "4755 /usr/bin/mount",
+            "4755 /usr/bin/su",
+            "4755 /usr/bin/passwd",
+            "4755 /usr/bin/newgrp",
+            "4755 /usr/bin/sudo",
+            "4755 /usr/bin/chsh",
+            "4755 /usr/bin/chfn",
+            "4754 /usr/lib/dbus-1.0/dbus-daemon-launch-helper",
+            "4755 /usr/lib/openssh/ssh-keysign"
+        ]
+    }
+}
+
+TASK [partie_a : Comptes | Chercher les anomalies] *****************************
+ok: [debian] => (item=7.2.1 comptes_sans_x_dans_passwd)
+ok: [debian] => (item=7.2.2 comptes_mot_de_passe_vide)
+ok: [debian] => (item=7.2.3 gid_absents_de_group)
+ok: [debian] => (item=7.2.4 membres_du_groupe_shadow)
+ok: [debian] => (item=7.2.4 comptes_avec_shadow_en_groupe_principal)
+ok: [debian] => (item=7.2.5 uid_en_double)
+ok: [debian] => (item=7.2.6 gid_en_double)
+ok: [debian] => (item=7.2.7 noms_utilisateur_en_double)
+ok: [debian] => (item=7.2.8 noms_groupe_en_double)
+
+TASK [partie_a : Comptes | Résultat] *******************************************
+ok: [debian] => (item=7.2.1)
+ok: [debian] => (item=7.2.2)
+ok: [debian] => (item=7.2.3)
+ok: [debian] => (item=7.2.4)
+ok: [debian] => (item=7.2.5)
+ok: [debian] => (item=7.2.6)
+ok: [debian] => (item=7.2.7)
+ok: [debian] => (item=7.2.8)
+
+TASK [partie_a : Bilan | Chercher les règles manquantes ou en double] **********
+ok: [debian]
+
+TASK [partie_a : Bilan | Mettre en ERROR les règles sans résultat] *************
+skipping: [debian]
+
+TASK [partie_a : Bilan | Résultat de chaque règle] *****************************
+ok: [debian] => {
+    "msg": [
+        "1.1.1.1 : PASS (module absent du disque)",
+        "1.1.1.2 : FAIL (manque : blacklist freevxfs, manque : install freevxfs /bin/false)",
+        "1.1.1.3 : FAIL (manque : blacklist hfs, manque : install hfs /bin/false)",
+        "1.1.1.4 : FAIL (manque : blacklist hfsplus, manque : install hfsplus /bin/false)",
+        "1.1.1.5 : FAIL (manque : blacklist jffs2, manque : install jffs2 /bin/false)",
+        "1.1.1.9 : FAIL (manque : blacklist firewire_core, manque : install firewire_core /bin/false)",
+        "1.1.1.10 : FAIL (module chargé, manque : blacklist usb_storage, manque : install usb_storage /bin/false)",
+        "1.1.2.1.1 : PASS",
+        "1.1.2.1.2 : PASS",
+        "1.1.2.1.3 : PASS",
+        "1.1.2.1.4 : FAIL (options=rw,nosuid,nodev,size=2003688k,nr_inodes=1048576,inode64, attendu noexec)",
+        "1.1.2.2.1 : PASS",
+        "1.1.2.2.2 : PASS",
+        "1.1.2.2.3 : PASS",
+        "1.1.2.2.4 : FAIL (options=rw,nosuid,nodev,inode64, attendu noexec)",
+        "1.2.2.1 : PASS (0 paquet(s) à mettre à jour, reboot-required absent, liste des paquets du 27/12/2026 peut-être ancienne)",
+        "1.3.1.1 : FAIL (manque : apparmor-utils=installed)",
+        "1.3.1.2 : PASS",
+        "1.4.1 : FAIL (manque : set superusers=\"<username>\", password_pbkdf2 <username> grub.pbkdf2.sha512)",
+        "1.4.2 : PASS",
+        "1.5.1 : PASS (active=1, configuration=1)",
+        "1.5.3 : FAIL (active=0, configuration=absente, attendu 1 ou 2 ou 3)",
+        "1.5.4 : FAIL (active=0, configuration=absente, attendu 0)",
+        "1.5.5 : FAIL (active=1, configuration=absente, attendu 1)",
+        "1.5.8 : FAIL (active=0, configuration=absente, attendu 1 ou 2)",
+        "1.5.9 : FAIL (active=2, configuration=absente, attendu 2)",
+        "1.6.1 : FAIL (trouvé : Debian)",
+        "1.6.2 : FAIL (trouvé : Debian)",
+        "1.6.3 : FAIL (trouvé : Debian)",
+        "1.6.6 : PASS",
+        "1.6.7 : PASS",
+        "1.6.8 : PASS",
+        "7.1.1 : PASS",
+        "7.1.2 : PASS",
+        "7.1.3 : PASS",
+        "7.1.4 : PASS",
+        "7.1.5 : PASS",
+        "7.1.6 : PASS",
+        "7.1.7 : PASS",
+        "7.1.8 : PASS",
+        "7.1.9 : PASS",
+        "7.1.10 : PASS",
+        "7.1.13 : MANUEL (11 SUID et 6 SGID à contrôler, voir la liste)",
+        "7.2.1 : PASS",
+        "7.2.2 : PASS",
+        "7.2.3 : PASS",
+        "7.2.4 : PASS",
+        "7.2.5 : PASS",
+        "7.2.6 : PASS",
+        "7.2.7 : PASS",
+        "7.2.8 : PASS"
+    ]
+}
+
+TASK [partie_a : Bilan | Nombre de règles par statut] **************************
+ok: [debian] => {
+    "msg": [
+        "PASS : 32",
+        "FAIL : 18",
+        "ERROR : 0",
+        "MANUEL : 1",
+        "NON APPLICABLE : 0",
+        "TOTAL : 51 règles auditées sur 51",
+        "MANQUANTES : aucune",
+        "EN DOUBLE : aucune"
+    ]
+}
+
+TASK [partie_b : 2.1.1 | Vérifier si les paquets sont installés] ***************
+ok: [debian]
+
+TASK [partie_b : 2.1.1 | Lire l'état des services] *****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.1 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "2.1.1 : PASS"
+}
+
+TASK [partie_b : 2.1.2 | Vérifier si les paquets sont installés] ***************
+ok: [debian]
+
+TASK [partie_b : 2.1.2 | Lire l'état des services] *****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.2 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "2.1.2 : PASS"
+}
+
+TASK [partie_b : 2.1.3 | Vérifier si les paquets sont installés] ***************
+ok: [debian]
+
+TASK [partie_b : 2.1.3 | Lire l'état des services] *****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.3 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "2.1.3 : PASS"
+}
+
+TASK [partie_b : 2.1.4 | Vérifier si les paquets sont installés] ***************
+ok: [debian]
+
+TASK [partie_b : 2.1.4 | Lire l'état des services] *****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.4 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "2.1.4 : PASS"
+}
+
+TASK [partie_b : 2.1.5 | Vérifier si les paquets sont installés] ***************
+ok: [debian]
+
+TASK [partie_b : 2.1.5 | Lire l'état des services] *****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.5 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "2.1.5 : PASS"
+}
+
+TASK [partie_b : 2.1.6 | Vérifier si les paquets sont installés] ***************
+ok: [debian]
+
+TASK [partie_b : 2.1.6 | Lire l'état des services] *****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.6 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "2.1.6 : PASS"
+}
+
+TASK [partie_b : 2.1.7 | Vérifier si les paquets sont installés] ***************
+ok: [debian]
+
+TASK [partie_b : 2.1.7 | Lire l'état des services] *****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.7 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "2.1.7 : PASS"
+}
+
+TASK [partie_b : 2.1.8 | Vérifier si les paquets sont installés] ***************
+ok: [debian]
+
+TASK [partie_b : 2.1.8 | Lire l'état des services] *****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.8 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "2.1.8 : PASS"
+}
+
+TASK [partie_b : 2.1.9 | Vérifier si les paquets sont installés] ***************
+ok: [debian]
+
+TASK [partie_b : 2.1.9 | Lire l'état des services] *****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.9 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "2.1.9 : PASS"
+}
+
+TASK [partie_b : 2.1.10 | Vérifier si les paquets sont installés] **************
+ok: [debian]
+
+TASK [partie_b : 2.1.10 | Lire l'état des services] ****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.10 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "2.1.10 : PASS"
+}
+
+TASK [partie_b : 2.1.11 | Vérifier si les paquets sont installés] **************
+ok: [debian]
+
+TASK [partie_b : 2.1.11 | Lire l'état des services] ****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.11 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "2.1.11 : PASS"
+}
+
+TASK [partie_b : 2.1.12 | Vérifier si les paquets sont installés] **************
+ok: [debian]
+
+TASK [partie_b : 2.1.12 | Lire l'état des services] ****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.12 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "2.1.12 : PASS"
+}
+
+TASK [partie_b : 2.1.13 | Vérifier si les paquets sont installés] **************
+ok: [debian]
+
+TASK [partie_b : 2.1.13 | Lire l'état des services] ****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.13 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "2.1.13 : PASS"
+}
+
+TASK [partie_b : 2.1.14 | Vérifier si les paquets sont installés] **************
+ok: [debian]
+
+TASK [partie_b : 2.1.14 | Lire l'état des services] ****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.14 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "2.1.14 : PASS"
+}
+
+TASK [partie_b : 2.1.15 | Vérifier si les paquets sont installés] **************
+ok: [debian]
+
+TASK [partie_b : 2.1.15 | Lire l'état des services] ****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.15 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "2.1.15 : PASS"
+}
+
+TASK [partie_b : 2.1.16 | Vérifier si les paquets sont installés] **************
+ok: [debian]
+
+TASK [partie_b : 2.1.16 | Lire l'état des services] ****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.16 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "2.1.16 : PASS"
+}
+
+TASK [partie_b : 2.1.17 | Vérifier si les paquets sont installés] **************
+ok: [debian]
+
+TASK [partie_b : 2.1.17 | Lire l'état des services] ****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.17 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "2.1.17 : PASS"
+}
+
+TASK [partie_b : 2.1.18 | Vérifier si les paquets sont installés] **************
+ok: [debian]
+
+TASK [partie_b : 2.1.18 | Lire l'état des services] ****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.18 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "2.1.18 : PASS"
+}
+
+TASK [partie_b : 2.1.19 | Vérifier si les paquets sont installés] **************
+ok: [debian]
+
+TASK [partie_b : 2.1.19 | Lire l'état des services] ****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.19 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "2.1.19 : PASS"
+}
+
+TASK [partie_b : 2.1.20 | Vérifier si les paquets sont installés] **************
+ok: [debian]
+
+TASK [partie_b : 2.1.20 | Lire l'état des services] ****************************
+ok: [debian]
+
+TASK [partie_b : 2.1.20 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "2.1.20 : PASS"
+}
+
+TASK [partie_b : 2.1.22 | Lire la configuration de postfix et les ports de courrier ouverts] ***
+ok: [debian]
+
+TASK [partie_b : 2.1.22 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "2.1.22 : PASS"
+}
+
+TASK [partie_b : 2.3.1.1 | Vérifier les paquets de synchronisation de l'heure] ***
+ok: [debian]
+
+TASK [partie_b : 2.3.1.1 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "2.3.1.1 : PASS"
+}
+
+TASK [partie_b : 2.3.2.1 | Lire la configuration complète de timesyncd] ********
+ok: [debian]
+
+TASK [partie_b : 2.3.2.1 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "2.3.2.1 : FAIL"
+}
+
+TASK [partie_b : 2.3.2.2 | Lire l'état du service] *****************************
+ok: [debian]
+
+TASK [partie_b : 2.3.2.2 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "2.3.2.2 : PASS"
+}
+
+TASK [partie_b : 4.1.1 | Vérifier si ufw est installé] *************************
+ok: [debian]
+
+TASK [partie_b : 4.1.1 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "4.1.1 : FAIL"
+}
+
+TASK [partie_b : 4.1.2 | Lire l'état du service] *******************************
+ok: [debian]
+
+TASK [partie_b : 4.1.2 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "4.1.2 : FAIL"
+}
+
+TASK [partie_b : 4.1.3 | Lire les politiques par défaut] ***********************
+ok: [debian]
+
+TASK [partie_b : 4.1.3 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "4.1.3 : FAIL"
+}
+
+TASK [partie_b : 4.1.5 | Lire les politiques par défaut] ***********************
+ok: [debian]
+
+TASK [partie_b : 4.1.5 | Lire la politique écrite dans la configuration] *******
+ok: [debian]
+
+TASK [partie_b : 4.1.5 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "4.1.5 : FAIL"
+}
+
+TASK [partie_b : 5.1.1 | Chercher les fichiers aux droits trop larges] *********
+ok: [debian]
+
+TASK [partie_b : 5.1.1 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "5.1.1 : FAIL"
+}
+
+TASK [partie_b : 5.1.2 | Chercher les fichiers aux droits trop larges] *********
+ok: [debian]
+
+TASK [partie_b : 5.1.2 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "5.1.2 : FAIL"
+}
+
+TASK [partie_b : 5.1.3 | Chercher les fichiers aux droits trop larges] *********
+ok: [debian]
+
+TASK [partie_b : 5.1.3 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "5.1.3 : PASS"
+}
+
+TASK [partie_b : 5.1.4 | Chercher les fichiers aux droits trop larges] *********
+ok: [debian]
+
+TASK [partie_b : 5.1.4 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "5.1.4 : PASS"
+}
+
+TASK [partie_b : 5.1.5 | Lire la configuration effective de sshd] **************
+ok: [debian]
+
+TASK [partie_b : 5.1.5 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "5.1.5 : FAIL"
+}
+
+TASK [partie_b : 5.1.6 | Lire la configuration effective de sshd] **************
+ok: [debian]
+
+TASK [partie_b : 5.1.6 | Chercher les informations interdites dans la bannière] ***
+ok: [debian]
+
+TASK [partie_b : 5.1.6 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "5.1.6 : FAIL"
+}
+
+TASK [partie_b : 5.1.7 | Lire la configuration effective de sshd] **************
+ok: [debian]
+
+TASK [partie_b : 5.1.7 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "5.1.7 : PASS"
+}
+
+TASK [partie_b : 5.1.8 | Lire la configuration effective de sshd] **************
+ok: [debian]
+
+TASK [partie_b : 5.1.8 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "5.1.8 : FAIL"
+}
+
+TASK [partie_b : 5.1.9 | Lire la configuration effective de sshd] **************
+ok: [debian]
+
+TASK [partie_b : 5.1.9 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "5.1.9 : FAIL"
+}
+
+TASK [partie_b : 5.1.10 | Lire la configuration effective de sshd] *************
+ok: [debian]
+
+TASK [partie_b : 5.1.10 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "5.1.10 : PASS"
+}
+
+TASK [partie_b : 5.1.11 | Lire la configuration effective de sshd] *************
+ok: [debian]
+
+TASK [partie_b : 5.1.11 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "5.1.11 : PASS"
+}
+
+TASK [partie_b : 5.1.12 | Lire la configuration effective de sshd] *************
+ok: [debian]
+
+TASK [partie_b : 5.1.12 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "5.1.12 : PASS"
+}
+
+TASK [partie_b : 5.1.13 | Lire la configuration effective de sshd] *************
+ok: [debian]
+
+TASK [partie_b : 5.1.13 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "5.1.13 : PASS"
+}
+
+TASK [partie_b : 5.1.15 | Lire la configuration effective de sshd] *************
+ok: [debian]
+
+TASK [partie_b : 5.1.15 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "5.1.15 : FAIL"
+}
+
+TASK [partie_b : 5.1.16 | Lire la configuration effective de sshd] *************
+ok: [debian]
+
+TASK [partie_b : 5.1.16 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "5.1.16 : PASS"
+}
+
+TASK [partie_b : 5.1.17 | Lire la configuration effective de sshd] *************
+ok: [debian]
+
+TASK [partie_b : 5.1.17 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "5.1.17 : FAIL"
+}
+
+TASK [partie_b : 5.1.18 | Lire la configuration effective de sshd] *************
+ok: [debian]
+
+TASK [partie_b : 5.1.18 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "5.1.18 : FAIL"
+}
+
+TASK [partie_b : 5.1.19 | Lire la configuration effective de sshd] *************
+ok: [debian]
+
+TASK [partie_b : 5.1.19 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "5.1.19 : PASS"
+}
+
+TASK [partie_b : 5.1.20 | Lire la configuration effective de sshd] *************
+ok: [debian]
+
+TASK [partie_b : 5.1.20 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "5.1.20 : FAIL"
+}
+
+TASK [partie_b : 5.1.21 | Lire la configuration effective de sshd] *************
+ok: [debian]
+
+TASK [partie_b : 5.1.21 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "5.1.21 : PASS"
+}
+
+TASK [partie_b : 5.1.22 | Lire la configuration effective de sshd] *************
+ok: [debian]
+
+TASK [partie_b : 5.1.22 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "5.1.22 : FAIL"
+}
+
+TASK [partie_b : 5.1.23 | Lire la configuration effective de sshd] *************
+ok: [debian]
+
+TASK [partie_b : 5.1.23 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "5.1.23 : PASS"
+}
+
+TASK [partie_b : 5.1.24 | Lire la configuration effective de sshd] *************
+ok: [debian]
+
+TASK [partie_b : 5.1.24 | Résultat] ********************************************
+ok: [debian] => {
+    "msg": "5.1.24 : PASS"
+}
+
+TASK [partie_c : 5.2.1 | Lire l'état du paquet sudo] ***************************
+ok: [debian]
+
+TASK [partie_c : 5.2.1 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "5.2.1 : PASS"
+}
+
+TASK [partie_c : 5.2.2 | Lire les réglages Defaults de sudo] *******************
+ok: [debian]
+
+TASK [partie_c : 5.2.2 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "5.2.2 : PASS"
+}
+
+TASK [partie_c : 5.2.3 | Lire les réglages Defaults de sudo] *******************
+ok: [debian]
+
+TASK [partie_c : 5.2.3 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "5.2.3 : FAIL"
+}
+
+TASK [partie_c : 5.2.5 | Chercher !authenticate hors commentaires] *************
+ok: [debian]
+
+TASK [partie_c : 5.2.5 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "5.2.5 : PASS"
+}
+
+TASK [partie_c : 5.2.6 | Lire les réglages Defaults de sudo] *******************
+ok: [debian]
+
+TASK [partie_c : 5.2.6 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "5.2.6 : FAIL"
+}
+
+TASK [partie_c : 5.2.7 | Lire la configuration de su] **************************
+ok: [debian]
+
+TASK [partie_c : 5.2.7 | Lire le groupe sugroup] *******************************
+ok: [debian]
+
+TASK [partie_c : 5.2.7 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "5.2.7 : FAIL"
+}
+
+TASK [partie_c : 5.3.1.1 | Lire la version installée et la version disponible] ***
+ok: [debian]
+
+TASK [partie_c : 5.3.1.1 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.3.1.1 : PASS"
+}
+
+TASK [partie_c : 5.3.1.2 | Lire la version installée et la version disponible] ***
+ok: [debian]
+
+TASK [partie_c : 5.3.1.2 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.3.1.2 : PASS"
+}
+
+TASK [partie_c : 5.3.1.3 | Lire la version installée et la version disponible] ***
+ok: [debian]
+
+TASK [partie_c : 5.3.1.3 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.3.1.3 : FAIL"
+}
+
+TASK [partie_c : 5.3.1.4 | Lire la version installée et la version disponible] ***
+ok: [debian]
+
+TASK [partie_c : 5.3.1.4 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.3.1.4 : FAIL"
+}
+
+TASK [partie_c : 5.3 | Lire les lignes actives de PAM] *************************
+ok: [debian]
+
+TASK [partie_c : 5.3.3.1 | Lire faillock.conf] *********************************
+ok: [debian]
+
+TASK [partie_c : 5.3.3.2 | Lire la configuration de pwquality] *****************
+ok: [debian]
+
+TASK [partie_c : 5.3.3.3 | Lire pwhistory.conf] ********************************
+ok: [debian]
+
+TASK [partie_c : 5.3.2.1 | Résultat | Activer pam_unix] ************************
+ok: [debian] => {
+    "msg": "5.3.2.1 : PASS"
+}
+
+TASK [partie_c : 5.3.2.2 | Résultat | Activer pam_faillock] ********************
+ok: [debian] => {
+    "msg": "5.3.2.2 : FAIL"
+}
+
+TASK [partie_c : 5.3.2.3 | Résultat | Activer pam_pwquality] *******************
+ok: [debian] => {
+    "msg": "5.3.2.3 : FAIL"
+}
+
+TASK [partie_c : 5.3.2.4 | Résultat | Activer pam_pwhistory] *******************
+ok: [debian] => {
+    "msg": "5.3.2.4 : FAIL"
+}
+
+TASK [partie_c : 5.3.3.1.1 | Résultat | Bloquer le compte après 5 échecs] ******
+ok: [debian] => {
+    "msg": "5.3.3.1.1 : FAIL"
+}
+
+TASK [partie_c : 5.3.3.1.2 | Résultat | Garder le compte bloqué 15 minutes] ****
+ok: [debian] => {
+    "msg": "5.3.3.1.2 : FAIL"
+}
+
+TASK [partie_c : 5.3.3.2.1 | Résultat | Imposer au moins 2 caractères différents de l'ancien mot de passe] ***
+ok: [debian] => {
+    "msg": "5.3.3.2.1 : FAIL"
+}
+
+TASK [partie_c : 5.3.3.2.2 | Résultat | Imposer des mots de passe d'au moins 14 caractères] ***
+ok: [debian] => {
+    "msg": "5.3.3.2.2 : FAIL"
+}
+
+TASK [partie_c : 5.3.3.2.3 | Résultat | Imposer 3 types de caractères] *********
+ok: [debian] => {
+    "msg": "5.3.3.2.3 : FAIL"
+}
+
+TASK [partie_c : 5.3.3.2.4 | Résultat | Refuser plus de 3 caractères identiques à la suite] ***
+ok: [debian] => {
+    "msg": "5.3.3.2.4 : FAIL"
+}
+
+TASK [partie_c : 5.3.3.2.5 | Résultat | Refuser les suites comme 12345 ou abcde] ***
+ok: [debian] => {
+    "msg": "5.3.3.2.5 : FAIL"
+}
+
+TASK [partie_c : 5.3.3.2.6 | Résultat | Refuser les mots du dictionnaire] ******
+ok: [debian] => {
+    "msg": "5.3.3.2.6 : FAIL"
+}
+
+TASK [partie_c : 5.3.3.2.7 | Résultat | Refuser vraiment les mots de passe faibles] ***
+ok: [debian] => {
+    "msg": "5.3.3.2.7 : FAIL"
+}
+
+TASK [partie_c : 5.3.3.2.8 | Résultat | Appliquer les règles de qualité à root aussi] ***
+ok: [debian] => {
+    "msg": "5.3.3.2.8 : FAIL"
+}
+
+TASK [partie_c : 5.3.3.3.1 | Résultat | Mémoriser les 24 derniers mots de passe] ***
+ok: [debian] => {
+    "msg": "5.3.3.3.1 : FAIL"
+}
+
+TASK [partie_c : 5.3.3.3.2 | Résultat | Appliquer l'historique à root aussi] ***
+ok: [debian] => {
+    "msg": "5.3.3.3.2 : FAIL"
+}
+
+TASK [partie_c : 5.3.3.3.3 | Résultat | Faire réutiliser à pam_pwhistory le mot de passe déjà contrôlé] ***
+ok: [debian] => {
+    "msg": "5.3.3.3.3 : FAIL"
+}
+
+TASK [partie_c : 5.3.3.4.1 | Résultat | Interdire les mots de passe vides] *****
+ok: [debian] => {
+    "msg": "5.3.3.4.1 : FAIL"
+}
+
+TASK [partie_c : 5.3.3.4.2 | Résultat | Ne pas garder l'historique avec pam_unix] ***
+ok: [debian] => {
+    "msg": "5.3.3.4.2 : PASS"
+}
+
+TASK [partie_c : 5.3.3.4.3 | Résultat | Protéger les mots de passe avec un hachage fort] ***
+ok: [debian] => {
+    "msg": "5.3.3.4.3 : PASS"
+}
+
+TASK [partie_c : 5.3.3.4.4 | Résultat | Faire réutiliser à pam_unix le mot de passe déjà contrôlé] ***
+ok: [debian] => {
+    "msg": "5.3.3.4.4 : FAIL"
+}
+
+TASK [partie_c : 5.4.1.1 | Lire login.defs] ************************************
+ok: [debian]
+
+TASK [partie_c : 5.4.1.1 | Lister les comptes en faute] ************************
+ok: [debian]
+
+TASK [partie_c : 5.4.1.1 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.4.1.1 : FAIL"
+}
+
+TASK [partie_c : 5.4.1.3 | Lire login.defs] ************************************
+ok: [debian]
+
+TASK [partie_c : 5.4.1.3 | Lister les comptes en faute] ************************
+ok: [debian]
+
+TASK [partie_c : 5.4.1.3 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.4.1.3 : PASS"
+}
+
+TASK [partie_c : 5.4.1.4 | Lire login.defs] ************************************
+ok: [debian]
+
+TASK [partie_c : 5.4.1.4 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.4.1.4 : PASS"
+}
+
+TASK [partie_c : 5.4.1.5 | Lire la valeur par défaut] **************************
+ok: [debian]
+
+TASK [partie_c : 5.4.1.5 | Lister les comptes en faute] ************************
+ok: [debian]
+
+TASK [partie_c : 5.4.1.5 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.4.1.5 : FAIL"
+}
+
+TASK [partie_c : 5.4.1.6 | Lister les comptes avec une date dans le futur] *****
+ok: [debian]
+
+TASK [partie_c : 5.4.1.6 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.4.1.6 : PASS"
+}
+
+TASK [partie_c : 5.4.2.1 | Lister les comptes avec l'UID 0] ********************
+ok: [debian]
+
+TASK [partie_c : 5.4.2.1 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.4.2.1 : PASS"
+}
+
+TASK [partie_c : 5.4.2.2 | Lister les comptes avec le GID 0] *******************
+ok: [debian]
+
+TASK [partie_c : 5.4.2.2 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.4.2.2 : PASS"
+}
+
+TASK [partie_c : 5.4.2.3 | Lister les groupes avec le GID 0] *******************
+ok: [debian]
+
+TASK [partie_c : 5.4.2.3 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.4.2.3 : PASS"
+}
+
+TASK [partie_c : 5.4.2.4 | Lire l'état du mot de passe de root] ****************
+ok: [debian]
+
+TASK [partie_c : 5.4.2.4 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.4.2.4 : PASS"
+}
+
+TASK [partie_c : 5.4.2.5 | Vérifier chaque dossier du PATH de root] ************
+ok: [debian]
+
+TASK [partie_c : 5.4.2.5 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.4.2.5 : PASS"
+}
+
+TASK [partie_c : 5.4.2.6 | Lire les umask des fichiers de root] ****************
+ok: [debian]
+
+TASK [partie_c : 5.4.2.6 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.4.2.6 : PASS"
+}
+
+TASK [partie_c : 5.4.2.7 | Lister les comptes de service avec un shell] ********
+ok: [debian]
+
+TASK [partie_c : 5.4.2.7 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.4.2.7 : PASS"
+}
+
+TASK [partie_c : 5.4.2.8 | Lister les comptes sans shell et non verrouillés] ***
+ok: [debian]
+
+TASK [partie_c : 5.4.2.8 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.4.2.8 : PASS"
+}
+
+TASK [partie_c : 5.4.3.2 | Lire les lignes TMOUT] ******************************
+ok: [debian]
+
+TASK [partie_c : 5.4.3.2 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.4.3.2 : FAIL"
+}
+
+TASK [partie_c : 5.4.3.3 | Lire les umask des sessions] ************************
+ok: [debian]
+
+TASK [partie_c : 5.4.3.3 | Lire login.defs] ************************************
+ok: [debian]
+
+TASK [partie_c : 5.4.3.3 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "5.4.3.3 : FAIL"
+}
+
+TASK [partie_c : 6.2.1.1 | Lire l'état des paquets] ****************************
+ok: [debian]
+
+TASK [partie_c : 6.2.1.1 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "6.2.1.1 : FAIL"
+}
+
+TASK [partie_c : 6.2.1.2 | Démarre-t-il avec la machine ?] *********************
+ok: [debian]
+
+TASK [partie_c : 6.2.1.2 | Tourne-t-il en ce moment ?] *************************
+ok: [debian]
+
+TASK [partie_c : 6.2.1.2 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "6.2.1.2 : FAIL"
+}
+
+TASK [partie_c : 6.2.3.1 | auditctl est-il installé ?] *************************
+ok: [debian]
+
+TASK [partie_c : 6.2.3.1 | Lire les règles actives dans le noyau] **************
+ok: [debian]
+
+TASK [partie_c : 6.2.3.1 | Lire les règles enregistrées] ***********************
+ok: [debian]
+
+TASK [partie_c : 6.2.3.1 | Résultat] *******************************************
+ok: [debian] => {
+    "msg": "6.2.3.1 : FAIL"
+}
+
+TASK [partie_c : 6.3.1 | Lire l'état des paquets] ******************************
+ok: [debian]
+
+TASK [partie_c : 6.3.1 | Chercher la base de référence] ************************
+ok: [debian]
+
+TASK [partie_c : 6.3.1 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "6.3.1 : FAIL"
+}
+
+TASK [partie_c : 6.3.2 | La minuterie démarre-t-elle avec la machine ?] ********
+ok: [debian]
+
+TASK [partie_c : 6.3.2 | La minuterie tourne-t-elle en ce moment ?] ************
+ok: [debian]
+
+TASK [partie_c : 6.3.2 | Le service de vérification est-il disponible ?] *******
+ok: [debian]
+
+TASK [partie_c : 6.3.2 | Résultat] *********************************************
+ok: [debian] => {
+    "msg": "6.3.2 : FAIL"
+}
+
+PLAY RECAP *********************************************************************
+debian                     : ok=259  changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+
