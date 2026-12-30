@@ -890,3 +890,141 @@
              else 'FAIL' if umask_sessions.stdout_lines | length == 0 or mauvais | length > 0 or defaut | length == 0
              else 'PASS' if defaut | reject('match', '^0{0,2}[2367]7$') | list | length == 0
              else 'FAIL' }}
+
+# --- Surveillance avec auditd (6.2) ---
+
+- name: "6.2.1.1 | Audit | Installer auditd"
+  tags: "6.2.1.1"
+  block:
+    - name: "6.2.1.1 | Lire l'état des paquets"
+      ansible.builtin.command: dpkg-query -W -f='${Package}=${db:Status-Status}\n' auditd audispd-plugins
+      register: auditd_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "6.2.1.1 | Résultat"
+      # dpkg-query : 1 = un paquet est inconnu, plus de 1 = erreur.
+      ansible.builtin.debug:
+        msg: >-
+          6.2.1.1 :
+          {{ 'ERROR' if auditd_paquets.rc > 1
+             else 'PASS' if regles_c['6.2.1.1'].attendu is subset(auditd_paquets.stdout_lines)
+             else 'FAIL' }}
+
+- name: "6.2.1.2 | Audit | Activer et démarrer auditd"
+  tags: "6.2.1.2"
+  block:
+    - name: "6.2.1.2 | Démarre-t-il avec la machine ?"
+      ansible.builtin.command: systemctl is-enabled auditd
+      register: auditd_active
+      changed_when: false
+      failed_when: false
+
+    - name: "6.2.1.2 | Tourne-t-il en ce moment ?"
+      ansible.builtin.command: systemctl is-active auditd
+      register: auditd_tourne
+      changed_when: false
+      failed_when: false
+
+    - name: "6.2.1.2 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          6.2.1.2 :
+          {{ 'ERROR' if auditd_tourne.stdout == ''
+             else 'PASS' if [auditd_active.stdout, auditd_tourne.stdout] == regles_c['6.2.1.2'].attendu
+             else 'FAIL' }}
+
+- name: "6.2.3.1 | Audit | Surveiller les modifications des droits sudo"
+  tags: "6.2.3.1"
+  block:
+    - name: "6.2.3.1 | auditctl est-il installé ?"
+      ansible.builtin.stat:
+        path: /usr/sbin/auditctl
+      register: auditctl_present
+
+    - name: "6.2.3.1 | Lire les règles actives dans le noyau"
+      ansible.builtin.command: /usr/sbin/auditctl -l
+      register: sudoers_noyau
+      changed_when: false
+      failed_when: false
+
+    - name: "6.2.3.1 | Lire les règles enregistrées"
+      ansible.builtin.shell: |
+        cat /etc/audit/rules.d/*.rules 2>/dev/null | grep -E '^\s*-'
+      register: sudoers_fichiers
+      changed_when: false
+      failed_when: false
+
+    - name: "6.2.3.1 | Résultat"
+      vars:
+        # Chemins surveillés en écriture (w) et en changement d'attributs (a).
+        noyau: "{{ sudoers_noyau.stdout | regex_findall('(?:path=|dir=|-w )(/etc/sudoers[^ ]*) .*(?:perm=|-p )wa') | map('regex_replace', '/$', '') | list }}"
+        fichiers: "{{ sudoers_fichiers.stdout | regex_findall('(?:path=|dir=|-w )(/etc/sudoers[^ ]*) .*(?:perm=|-p )wa') | map('regex_replace', '/$', '') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          6.2.3.1 :
+          {{ 'FAIL' if not auditctl_present.stat.exists
+             else 'ERROR' if sudoers_noyau.rc != 0
+             else 'PASS' if regles_c['6.2.3.1'].attendu is subset(noyau) and regles_c['6.2.3.1'].attendu is subset(fichiers)
+             else 'FAIL' }}
+
+# --- Intégrité des fichiers avec AIDE (6.3) ---
+
+- name: "6.3.1 | Audit | Installer AIDE et créer sa base de référence"
+  tags: "6.3.1"
+  block:
+    - name: "6.3.1 | Lire l'état des paquets"
+      ansible.builtin.command: dpkg-query -W -f='${Package}=${db:Status-Status}\n' aide aide-common
+      register: aide_paquets
+      changed_when: false
+      failed_when: false
+
+    - name: "6.3.1 | Chercher la base de référence"
+      ansible.builtin.stat:
+        path: /var/lib/aide/aide.db
+      register: aide_base
+
+    - name: "6.3.1 | Résultat"
+      vars:
+        base: "{{ ['base=présente'] if aide_base.stat.exists and aide_base.stat.size > 0 else [] }}"
+      ansible.builtin.debug:
+        msg: >-
+          6.3.1 :
+          {{ 'ERROR' if aide_paquets.rc > 1
+             else 'PASS' if regles_c['6.3.1'].attendu is subset(aide_paquets.stdout_lines + base)
+             else 'FAIL' }}
+
+- name: "6.3.2 | Audit | Vérifier l'intégrité des fichiers chaque jour"
+  tags: "6.3.2"
+  block:
+    - name: "6.3.2 | La minuterie démarre-t-elle avec la machine ?"
+      ansible.builtin.command: systemctl is-enabled dailyaidecheck.timer
+      register: aide_minuterie_active
+      changed_when: false
+      failed_when: false
+
+    - name: "6.3.2 | La minuterie tourne-t-elle en ce moment ?"
+      ansible.builtin.command: systemctl is-active dailyaidecheck.timer
+      register: aide_minuterie_tourne
+      changed_when: false
+      failed_when: false
+
+    - name: "6.3.2 | Le service de vérification est-il disponible ?"
+      ansible.builtin.command: systemctl is-enabled dailyaidecheck.service
+      register: aide_service
+      changed_when: false
+      failed_when: false
+
+    - name: "6.3.2 | Résultat"
+      vars:
+        etat:
+          - "timer={{ aide_minuterie_active.stdout }}"
+          - "timer={{ aide_minuterie_tourne.stdout }}"
+          # Le CIS accepte aussi « enabled » pour le service.
+          - "service={{ aide_service.stdout | replace('enabled', 'static') }}"
+      ansible.builtin.debug:
+        msg: >-
+          6.3.2 :
+          {{ 'ERROR' if aide_minuterie_tourne.stdout == ''
+             else 'PASS' if etat == regles_c['6.3.2'].attendu
+             else 'FAIL' }}

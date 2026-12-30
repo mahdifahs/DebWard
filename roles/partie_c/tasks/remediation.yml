@@ -886,3 +886,93 @@
         path: /etc/login.defs
         regexp: '^\s*UMASK\b'
         line: "{{ regles_c['5.4.3.3'].attendu[1] }}"
+
+# --- Surveillance avec auditd (6.2) ---
+
+- name: "6.2.1.1 | Correction | auditd installé"
+  tags: "6.2.1.1"
+  when: regles_c['6.2.1.1'].corriger | bool or tout_corriger | default(false) | bool
+  ansible.builtin.apt:
+    name:
+      - auditd
+      - audispd-plugins
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: "6.2.1.2 | Correction | auditd activé et démarré"
+  tags: "6.2.1.2"
+  when: regles_c['6.2.1.2'].corriger | bool or tout_corriger | default(false) | bool
+  ansible.builtin.systemd_service:
+    name: auditd
+    masked: false
+    enabled: true
+    state: started
+
+- name: "6.2.3.1 | Correction | droits sudo surveillés"
+  tags: "6.2.3.1"
+  when: regles_c['6.2.3.1'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "6.2.3.1 | Écrire les règles"
+      # path = un fichier, dir = tout un dossier, wa = écriture et changement d'attributs.
+      ansible.builtin.copy:
+        dest: /etc/audit/rules.d/50-scope.rules
+        content: |
+          -a always,exit -F arch=b64 -F path=/etc/sudoers -F perm=wa -k scope
+          -a always,exit -F arch=b64 -F dir=/etc/sudoers.d -F perm=wa -k scope
+        owner: root
+        group: root
+        mode: "0640"
+      register: scope_regles
+
+    - name: "6.2.3.1 | Lire les règles actives dans le noyau"
+      ansible.builtin.command: /usr/sbin/auditctl -l
+      register: scope_noyau
+      changed_when: false
+
+    - name: "6.2.3.1 | Charger les règles dans le noyau"
+      ansible.builtin.command: /usr/sbin/augenrules --load
+      when: scope_regles is changed or '/etc/sudoers' not in scope_noyau.stdout
+      changed_when: true
+
+# --- Intégrité des fichiers avec AIDE (6.3) ---
+# À garder à la fin : la base de référence doit être créée quand tout le reste est corrigé.
+
+- name: "6.3.1 | Correction | AIDE installé avec sa base"
+  tags: "6.3.1"
+  when: regles_c['6.3.1'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "6.3.1 | Installer AIDE"
+      ansible.builtin.apt:
+        name:
+          - aide
+          - aide-common
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: "6.3.1 | Créer la base de référence (plusieurs minutes)"
+      ansible.builtin.shell: |
+        set -e
+        aideinit -y -f
+        [ -s /var/lib/aide/aide.db ] || cp -p /var/lib/aide/aide.db.new /var/lib/aide/aide.db
+      args:
+        creates: /var/lib/aide/aide.db
+      async: 3600
+      poll: 10
+
+- name: "6.3.2 | Correction | vérification chaque jour"
+  tags: "6.3.2"
+  when: regles_c['6.3.2'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "6.3.2 | Rendre le service disponible"
+      ansible.builtin.systemd_service:
+        name: dailyaidecheck.service
+        masked: false
+
+    - name: "6.3.2 | Activer et démarrer la minuterie"
+      ansible.builtin.systemd_service:
+        name: dailyaidecheck.timer
+        masked: false
+        enabled: true
+        state: started

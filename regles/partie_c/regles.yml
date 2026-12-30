@@ -414,3 +414,56 @@ regles_c:
       - "UMASK 027"
     corriger: false
     justification: ""
+
+  # --- Surveillance avec auditd (6.2) ---
+  "6.2.1.1":
+    titre: "Installer auditd"
+    niveau: L2
+    pourquoi: "auditd enregistre les actions sensibles directement depuis le noyau. Sans lui, on ne peut pas reconstituer une attaque."
+    attendu:
+      - "auditd=installed"
+      - "audispd-plugins=installed"
+    corriger: false
+    justification: ""
+  "6.2.1.2":
+    titre: "Activer et démarrer auditd"
+    niveau: L2
+    pourquoi: "Installé mais arrêté, auditd n'enregistre rien. Il doit aussi démarrer tout seul après un redémarrage."
+    attendu:
+      - "enabled"
+      - "active"
+    corriger: false
+    justification: ""
+  "6.2.3.1":
+    # La règle doit être dans le noyau (active) et dans un fichier (gardée au redémarrage).
+    titre: "Surveiller les modifications des droits sudo"
+    niveau: L2
+    pourquoi: "Un attaquant peut se donner les droits administrateur en modifiant sudoers. auditd note qui l'a fait et quand."
+    attendu:
+      - "/etc/sudoers"
+      - "/etc/sudoers.d"
+    corriger: false
+    justification: ""
+
+  # --- Intégrité des fichiers avec AIDE (6.3) ---
+  "6.3.1":
+    titre: "Installer AIDE et créer sa base de référence"
+    niveau: L1
+    pourquoi: "AIDE garde une empreinte des fichiers importants. Si un attaquant en modifie un, l'empreinte change et on le voit."
+    attendu:
+      - "aide=installed"
+      - "aide-common=installed"
+      - "base=présente"
+    corriger: false
+    justification: ""
+  "6.3.2":
+    # static = le service n'a pas à être activé lui-même, c'est la minuterie qui le lance.
+    titre: "Vérifier l'intégrité des fichiers chaque jour"
+    niveau: L1
+    pourquoi: "Une empreinte ne sert à rien si personne ne la compare. Une vérification par jour permet de repérer vite une modification."
+    attendu:
+      - "timer=enabled"
+      - "timer=active"
+      - "service=static"
+    corriger: false
+    justification: ""
