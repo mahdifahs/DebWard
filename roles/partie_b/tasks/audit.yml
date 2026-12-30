@@ -974,7 +974,8 @@
     - name: "4.1.3 | Résultat"
       vars:
         # La ligne « Default: » contient les trois politiques à la suite : on cherche la nôtre dedans.
-        sortie: "{{ ufw_entrant.stdout }}"
+        # « reject (incoming) » est aussi accepté par le CIS.
+        sortie: "{{ ufw_entrant.stdout | replace('reject (incoming)', 'deny (incoming)') }}"
       ansible.builtin.debug:
         msg: >-
           4.1.3 :
@@ -992,15 +993,24 @@
       changed_when: false
       failed_when: false
 
+    - name: "4.1.5 | Lire la politique écrite dans la configuration"
+      ansible.builtin.command: grep -E '^DEFAULT_FORWARD_POLICY=' /etc/default/ufw
+      register: ufw_route_config
+      changed_when: false
+      failed_when: false
+
     - name: "4.1.5 | Résultat"
       vars:
-        # « disabled (routed) » est accepté : le serveur ne fait pas routeur.
-        sortie: "{{ ufw_route.stdout | replace('disabled (routed)', 'deny (routed)') }}"
+        # « disabled (routed) » : le noyau ne route pas, ufw n'affiche donc pas sa politique.
+        # Elle est acceptée seulement si le fichier dit DROP, c'est-à-dire « deny ».
+        politique_deny: "{{ ufw_route_config.stdout | default('') | replace('\"', '') | trim == 'DEFAULT_FORWARD_POLICY=DROP' }}"
+        sortie: "{{ ufw_route.stdout | replace('disabled (routed)', 'deny (routed)' if politique_deny else 'disabled (routed)') }}"
       ansible.builtin.debug:
         msg: >-
           4.1.5 :
           {{ 'FAIL' if ufw_route.rc == 127
              else 'ERROR' if ufw_route.rc != 0
+             else 'ERROR' if 'disabled (routed)' in ufw_route.stdout and ufw_route_config.rc > 1
              else 'PASS' if (regles_b['4.1.5'].attendu[0] | replace('Default: ', '')) in sortie
              else 'FAIL' }}
 
@@ -1115,13 +1125,28 @@
       changed_when: false
       failed_when: false
 
+    - name: "5.1.6 | Chercher les informations interdites dans la bannière"
+      # Même recherche que le CIS : \m, \r, \s, \v ou le mot « debian ». Code 1 = rien trouvé, donc conforme.
+      vars:
+        # « banner /etc/issue.net » -> /etc/issue.net
+        fichier: "{{ regles_b['5.1.6'].attendu[0].split(' ')[1] }}"
+      ansible.builtin.command:
+        argv: [grep, -Pi, '\\[mrsv]|\bdebian\b', "{{ fichier }}"]
+      environment:
+        LC_ALL: C
+      register: sshd_banner_texte
+      changed_when: false
+      failed_when: false
+
     - name: "5.1.6 | Résultat"
       ansible.builtin.debug:
         msg: >-
           5.1.6 :
           {{ 'ERROR' if sshd_banner.rc != 0
-             else 'PASS' if regles_b['5.1.6'].attendu is subset(sshd_banner.stdout_lines)
-             else 'FAIL' }}
+             else 'FAIL' if regles_b['5.1.6'].attendu is not subset(sshd_banner.stdout_lines)
+             else 'PASS' if sshd_banner_texte.rc == 1
+             else 'FAIL' if sshd_banner_texte.rc == 0 or 'No such file' in sshd_banner_texte.stderr
+             else 'ERROR' }}
 
 - name: "5.1.7 | Audit | chiffrements"
   tags: "5.1.7"
