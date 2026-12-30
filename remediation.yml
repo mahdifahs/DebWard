@@ -9,7 +9,18 @@
     - regles/partie_b/regles.yml
     - regles/partie_c/regles.yml
   tasks:
-    # Les parties A et B s'ajoutent ici, sur le même modèle.
+    - name: Partie A
+      tags: partie_a
+      ansible.builtin.import_role:
+        name: partie_a
+        tasks_from: remediation
+
+    - name: Partie B
+      tags: partie_b
+      ansible.builtin.import_role:
+        name: partie_b
+        tasks_from: remediation
+
     - name: Partie C
       tags: partie_c
       ansible.builtin.import_role:

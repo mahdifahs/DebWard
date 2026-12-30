@@ -1,0 +1,215 @@
+---
+# Corrections de la partie A : les 18 règles en FAIL sur la VM.
+# Une règle n'est corrigée que si « corriger: true » dans regles.yml, ou avec
+# -e tout_corriger=true. Exception : GRUB (1.4.1) a sa propre variable.
+# backup: true garde une copie datée du fichier, dans le même dossier.
+
+- name: "Choisir les règles à corriger"
+  tags: [modules, montage, apparmor, noyau, bannieres]
+  ansible.builtin.set_fact:
+    a_corriger: "{{ regles_a.keys() | list if tout_corriger | default(false) | bool
+                    else regles_a | dict2items | selectattr('value.corriger') | map(attribute='key') | list }}"
+
+# ===== Modules noyau =====
+# Un fichier par module dans /etc/modprobe.d interdit son chargement.
+- name: "Modules noyau"
+  tags: modules
+  vars:
+    modules_a: "{{ ['1.1.1.2', '1.1.1.3', '1.1.1.4', '1.1.1.5', '1.1.1.9', '1.1.1.10'] | select('in', a_corriger) | list }}"
+  block:
+    # « blacklist usb_storage » -> 60-usb-storage.conf
+    - name: "Modules | Interdire le chargement"
+      ansible.builtin.copy:
+        dest: "/etc/modprobe.d/60-{{ regles_a[item].attendu[0].split()[1] | replace('_', '-') }}.conf"
+        content: "{{ regles_a[item].attendu | join('\n') }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+      loop: "{{ modules_a }}"
+
+    # Si le module est utilisé, le noyau refuse de le retirer : l'erreur est
+    # affichée mais n'arrête pas le reste. Il faut alors redémarrer.
+    - name: "Modules | Décharger les modules déjà chargés"
+      community.general.modprobe:
+        name: "{{ regles_a[item].attendu[0].split()[1] }}"
+        state: absent
+      loop: "{{ modules_a }}"
+      ignore_errors: true
+
+# ===== Partitions et montage =====
+# Ajoute noexec à /tmp et /dev/shm : dans fstab pour les prochains démarrages,
+# puis avec un remontage pour l'appliquer tout de suite.
+- name: "Partitions et montage"
+  tags: montage
+  vars:
+    montages_a: "{{ ['1.1.2.1.4', '1.1.2.2.4'] | select('in', a_corriger) | list }}"
+  block:
+    - name: "Montage | Lire le type et les options actuels"
+      ansible.builtin.command: "findmnt -kn -o FSTYPE,OPTIONS {{ regles_a[item].attendu[0].split('=')[1] }}"
+      loop: "{{ montages_a }}"
+      register: montage_actuel
+      changed_when: false
+      check_mode: false   # simple lecture : utile aussi avec --check
+
+    # Une vraie partition a sa propre ligne dans fstab : on ne l'écrase pas.
+    - name: "Montage | Vérifier que c'est bien un tmpfs"
+      ansible.builtin.assert:
+        that: item.stdout is match('tmpfs ')
+        fail_msg: "Ce montage n'est pas un tmpfs : corrige fstab à la main."
+        quiet: true
+      loop: "{{ montage_actuel.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: "Montage | Écrire les options dans fstab"
+      ansible.posix.mount:
+        path: "{{ regles_a[item].attendu[0].split('=')[1] }}"
+        src: tmpfs
+        fstype: tmpfs
+        opts: "defaults,rw,nosuid,nodev,{{ regles_a[item].attendu[1].split('=')[1] }},relatime"
+        state: present   # écrit fstab sans toucher au montage actuel
+        backup: true
+      loop: "{{ montages_a }}"
+      register: montage_fstab
+
+    - name: "Montage | Faire relire fstab à systemd"
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+      when: montage_fstab is changed
+
+    - name: "Montage | Appliquer tout de suite"
+      ansible.builtin.command: "mount -o remount {{ regles_a[item.item].attendu[0].split('=')[1] }}"
+      loop: "{{ montage_actuel.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: regles_a[item.item].attendu[1].split('=')[1] not in item.stdout.split()[1].split(',')
+      changed_when: true
+
+# ===== AppArmor =====
+# « apparmor-utils=installed » -> apparmor-utils
+- name: "1.3.1.1 | Installer les paquets AppArmor"
+  tags: apparmor
+  when: "'1.3.1.1' in a_corriger"
+  ansible.builtin.apt:
+    name: "{{ regles_a['1.3.1.1'].attendu | map('split', '=') | map('first') | list }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+# ===== GRUB =====
+# Demande un mot de passe pour modifier les options de démarrage.
+# Jamais inclus dans tout_corriger : une erreur ici peut bloquer le démarrage.
+# Il faut corriger_grub=true, plus grub_utilisateur et grub_hash, fournis par un
+# fichier rangé hors du dépôt. no_log évite d'afficher le hash.
+- name: "GRUB"
+  tags: grub
+  when: corriger_grub | default(false) | bool
+  block:
+    - name: "1.4.1 | Vérifier le nom et le hash fournis"
+      ansible.builtin.assert:
+        that:
+          - grub_utilisateur | default('') is match('^[A-Za-z0-9_-]+$')
+          - grub_hash | default('') is match('^grub\.pbkdf2\.sha512\.[0-9]+\.[0-9A-Fa-f]+\.[0-9A-Fa-f]+$')
+        fail_msg: "grub_utilisateur ou grub_hash est absent ou mal écrit."
+        quiet: true
+      no_log: true
+
+    # --unrestricted : la VM démarre sans mot de passe. Il reste demandé pour
+    # modifier une entrée du menu (touche e) ou ouvrir la console (touche c).
+    - name: "1.4.1 | Garder le démarrage sans mot de passe"
+      ansible.builtin.replace:
+        path: /etc/grub.d/10_linux
+        regexp: '^(CLASS="(?!.*--unrestricted)[^"]*)"'
+        replace: '\1 --unrestricted"'
+        mode: "0755"   # sans droit d'exécution, update-grub ignorerait Linux
+        backup: true
+      register: grub_demarrage
+
+    - name: "1.4.1 | S'arrêter si --unrestricted n'est pas en place"
+      ansible.builtin.command: grep -q '^CLASS=.*--unrestricted' /etc/grub.d/10_linux
+      changed_when: false
+
+    # Ce fichier est un script : update-grub recopie dans grub.cfg ce qu'il affiche.
+    - name: "1.4.1 | Écrire le compte et le hash"
+      ansible.builtin.copy:
+        dest: /etc/grub.d/01_debward
+        content: |
+          #!/bin/sh
+          cat << 'FIN'
+          {{ regles_a['1.4.1'].attendu[0] | replace('<username>', grub_utilisateur) }}
+          {{ regles_a['1.4.1'].attendu[1] | replace('<username>', grub_utilisateur) | replace('grub.pbkdf2.sha512', grub_hash) }}
+          FIN
+        owner: root
+        group: root
+        mode: "0700"
+        backup: true
+      register: grub_compte
+      no_log: true
+
+    - name: "1.4.1 | Sauvegarder grub.cfg"
+      ansible.builtin.copy:
+        src: /boot/grub/grub.cfg
+        dest: /boot/grub/grub.cfg.debward
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0600"
+        backup: true
+      when: grub_demarrage is changed or grub_compte is changed
+
+    - name: "1.4.1 | Reconstruire grub.cfg"
+      ansible.builtin.command: update-grub
+      when: grub_demarrage is changed or grub_compte is changed
+      changed_when: true
+
+    # Si cette tâche échoue : ne pas redémarrer, et remettre grub.cfg.debward en place.
+    - name: "1.4.1 | Vérifier que Linux démarre sans mot de passe"
+      ansible.builtin.command: grep -qE '^menuentry .*--unrestricted' /boot/grub/grub.cfg
+      changed_when: false
+
+# ===== Paramètres du noyau =====
+# Écrit la valeur dans un fichier (pour le redémarrage) et l'active tout de suite.
+# 99- : ce fichier est lu après les autres, donc ses valeurs l'emportent.
+# Le module n'a pas d'option backup, mais ce fichier est créé par DebWard :
+# aucun fichier du système n'est modifié.
+- name: "Paramètres du noyau"
+  tags: noyau
+  ansible.posix.sysctl:
+    name: "{{ regles_a[item].attendu[0].split(' = ')[0] }}"
+    value: "{{ regles_a[item].attendu[0].split(' = ')[1] }}"
+    sysctl_file: /etc/sysctl.d/99-debward.conf
+    sysctl_set: true   # active la valeur maintenant
+    reload: false      # inutile : la valeur est déjà active
+  loop: "{{ ['1.5.3', '1.5.4', '1.5.5', '1.5.8', '1.5.9'] | select('in', a_corriger) | list }}"
+
+# ===== Bannières =====
+# Remplace les messages qui révèlent le système par un avertissement neutre.
+# Le texte est l'exemple du CIS. Pour le changer : -e "banniere_texte='...'"
+- name: "Bannières"
+  tags: bannieres
+  vars:
+    banniere_texte: "Authorized users only. All activity may be monitored and reported."
+    fichiers_bannieres:
+      "1.6.1": /etc/motd
+      "1.6.2": /etc/issue
+      "1.6.3": /etc/issue.net
+    bannieres_a: "{{ fichiers_bannieres.keys() | select('in', a_corriger) | list }}"
+  block:
+    # « absent=debian » -> le texte choisi ne doit pas contenir « debian »
+    - name: "Bannières | Vérifier le texte choisi"
+      ansible.builtin.assert:
+        that: regles_a[item].attendu | map('replace', 'absent=', '') | select('in', banniere_texte | lower) | length == 0
+        fail_msg: "Le texte de la bannière révèle le système."
+        quiet: true
+      loop: "{{ bannieres_a }}"
+
+    - name: "Bannières | Écrire le texte"
+      ansible.builtin.copy:
+        dest: "{{ fichiers_bannieres[item] }}"
+        content: "{{ banniere_texte }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+      loop: "{{ bannieres_a }}"
