@@ -573,3 +573,316 @@
         DEBIAN_FRONTEND: noninteractive
       when: profil_modifie is changed
       changed_when: true
+
+# --- Comptes (5.4) ---
+
+- name: "5.4.1.1 | Correction | expiration à 365 jours"
+  tags: "5.4.1.1"
+  when: regles_c['5.4.1.1'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.4.1.1 | Régler PASS_MAX_DAYS dans login.defs"
+      ansible.builtin.lineinfile:
+        path: /etc/login.defs
+        regexp: '^\s*PASS_MAX_DAYS\b'
+        line: "{{ regles_c['5.4.1.1'].attendu[0] }}"
+
+    - name: "5.4.1.1 | Lister les comptes sans date de changement"
+      ansible.builtin.command: >-
+        awk -F: '$2 ~ /^\$/ && $3 == "" { print $1 }' /etc/shadow
+      register: mdp_sans_date
+      changed_when: false
+
+    - name: "5.4.1.1 | Leur donner la date du jour"
+      # Sans date, le mot de passe expirerait immédiatement.
+      ansible.builtin.command: chage -d {{ ansible_facts['date_time']['date'] }} {{ item }}
+      loop: "{{ mdp_sans_date.stdout_lines }}"
+      changed_when: true
+
+    - name: "5.4.1.1 | Lister les comptes en faute"
+      ansible.builtin.command: >-
+        awk -F: -v max={{ regles_c['5.4.1.1'].attendu[0].split(' ')[1] | int }}
+        '$2 ~ /^\$/ && ($5 > max || $5 < 1) { print $1 }'
+        /etc/shadow
+      register: mdp_max_a_corriger
+      changed_when: false
+
+    - name: "5.4.1.1 | Corriger ces comptes"
+      ansible.builtin.command: chage --maxdays {{ regles_c['5.4.1.1'].attendu[0].split(' ')[1] | int }} {{ item }}
+      loop: "{{ mdp_max_a_corriger.stdout_lines }}"
+      changed_when: true
+
+- name: "5.4.1.3 | Correction | avertissement de 7 jours"
+  tags: "5.4.1.3"
+  when: regles_c['5.4.1.3'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.4.1.3 | Régler PASS_WARN_AGE dans login.defs"
+      ansible.builtin.lineinfile:
+        path: /etc/login.defs
+        regexp: '^\s*PASS_WARN_AGE\b'
+        line: "{{ regles_c['5.4.1.3'].attendu[0] }}"
+
+    - name: "5.4.1.3 | Lister les comptes en faute"
+      ansible.builtin.command: >-
+        awk -F: -v min={{ regles_c['5.4.1.3'].attendu[0].split(' ')[1] | int }}
+        '$2 ~ /^\$/ && ($6 < min) { print $1 }'
+        /etc/shadow
+      register: mdp_alerte_a_corriger
+      changed_when: false
+
+    - name: "5.4.1.3 | Corriger ces comptes"
+      ansible.builtin.command: chage --warndays {{ regles_c['5.4.1.3'].attendu[0].split(' ')[1] | int }} {{ item }}
+      loop: "{{ mdp_alerte_a_corriger.stdout_lines }}"
+      changed_when: true
+
+- name: "5.4.1.4 | Correction | hachage fort par défaut"
+  tags: "5.4.1.4"
+  when: regles_c['5.4.1.4'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.4.1.4 | Régler ENCRYPT_METHOD dans login.defs"
+      ansible.builtin.lineinfile:
+        path: /etc/login.defs
+        regexp: '^\s*ENCRYPT_METHOD\b'
+        line: "{{ regles_c['5.4.1.4'].attendu[0] }}"
+
+- name: "5.4.1.5 | Correction | comptes inactifs désactivés"
+  tags: "5.4.1.5"
+  when: regles_c['5.4.1.5'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.4.1.5 | Lire la valeur par défaut"
+      ansible.builtin.command: useradd -D
+      register: inactif_actuel
+      changed_when: false
+
+    - name: "5.4.1.5 | Régler la valeur par défaut"
+      ansible.builtin.command: useradd -D -f {{ regles_c['5.4.1.5'].attendu[0].split('=')[1] | int }}
+      when: regles_c['5.4.1.5'].attendu[0] not in inactif_actuel.stdout_lines
+      changed_when: true
+
+    - name: "5.4.1.5 | Lister les comptes en faute"
+      ansible.builtin.command: >-
+        awk -F: -v max={{ regles_c['5.4.1.5'].attendu[0].split('=')[1] | int }}
+        '$2 ~ /^\$/ && ($7 > max || $7 < 0) { print $1 }'
+        /etc/shadow
+      register: inactif_a_corriger
+      changed_when: false
+
+    - name: "5.4.1.5 | Corriger ces comptes"
+      ansible.builtin.command: chage --inactive {{ regles_c['5.4.1.5'].attendu[0].split('=')[1] | int }} {{ item }}
+      loop: "{{ inactif_a_corriger.stdout_lines }}"
+      changed_when: true
+
+- name: "5.4.1.6 | Correction | dates dans le futur"
+  tags: "5.4.1.6"
+  when: regles_c['5.4.1.6'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.4.1.6 | Lister les comptes en faute"
+      ansible.builtin.shell: |
+        awk -F: -v jour="$(( $(date +%s) / 86400 ))" '$2 ~ /^\$/ && $3 != "" && $3 > jour { print $1 }' /etc/shadow
+      register: date_a_corriger
+      changed_when: false
+
+    - name: "5.4.1.6 | Remettre la date du jour"
+      ansible.builtin.command: chage -d {{ ansible_facts['date_time']['date'] }} {{ item }}
+      loop: "{{ date_a_corriger.stdout_lines }}"
+      changed_when: true
+
+# 5.4.2.1 à 5.4.2.3 : pas de correction automatique. Un compte ou un groupe en trop avec l'identifiant 0
+# peut venir d'une attaque : il faut d'abord comprendre d'où il vient, puis le corriger à la main.
+
+- name: "5.4.2.1 | Correction | UID 0 réservé à root"
+  tags: "5.4.2.1"
+  when: regles_c['5.4.2.1'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.4.2.1 | Chercher les intrus"
+      ansible.builtin.command: >-
+        awk -F: '$3 == 0 && $1 != "root" { print $1 }' /etc/passwd
+      register: intrus_5_4_2_1
+      changed_when: false
+
+    - name: "5.4.2.1 | Signaler ce qu'il faut corriger à la main"
+      ansible.builtin.debug:
+        msg: "À corriger à la main : {{ intrus_5_4_2_1.stdout_lines | join(', ') }} (commande : usermod -u NOUVEL_UID COMPTE)"
+      when: intrus_5_4_2_1.stdout_lines | length > 0
+
+- name: "5.4.2.2 | Correction | GID 0 réservé à root"
+  tags: "5.4.2.2"
+  when: regles_c['5.4.2.2'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.4.2.2 | Chercher les intrus"
+      ansible.builtin.command: >-
+        awk -F: '$1 !~ /^(root|sync|shutdown|halt|operator)$/ && $4 == 0 { print $1 }' /etc/passwd
+      register: intrus_5_4_2_2
+      changed_when: false
+
+    - name: "5.4.2.2 | Signaler ce qu'il faut corriger à la main"
+      ansible.builtin.debug:
+        msg: "À corriger à la main : {{ intrus_5_4_2_2.stdout_lines | join(', ') }} (commande : usermod -g NOUVEAU_GROUPE COMPTE)"
+      when: intrus_5_4_2_2.stdout_lines | length > 0
+
+- name: "5.4.2.3 | Correction | GID 0 réservé au groupe root"
+  tags: "5.4.2.3"
+  when: regles_c['5.4.2.3'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.4.2.3 | Chercher les intrus"
+      ansible.builtin.command: >-
+        awk -F: '$3 == 0 && $1 != "root" { print $1 }' /etc/group
+      register: intrus_5_4_2_3
+      changed_when: false
+
+    - name: "5.4.2.3 | Signaler ce qu'il faut corriger à la main"
+      ansible.builtin.debug:
+        msg: "À corriger à la main : {{ intrus_5_4_2_3.stdout_lines | join(', ') }} (commande : groupmod -g NOUVEAU_GID GROUPE)"
+      when: intrus_5_4_2_3.stdout_lines | length > 0
+
+- name: "5.4.2.4 | Correction | compte root protégé"
+  tags: "5.4.2.4"
+  when: regles_c['5.4.2.4'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.4.2.4 | Lire l'état du mot de passe de root"
+      ansible.builtin.command: passwd -S root
+      register: root_etat_actuel
+      changed_when: false
+
+    - name: "5.4.2.4 | Verrouiller root s'il n'a pas de mot de passe"
+      ansible.builtin.command: usermod -L root
+      when: root_etat_actuel.stdout.split()[1] not in regles_c['5.4.2.4'].attendu
+      changed_when: true
+
+- name: "5.4.2.5 | Correction | PATH de root"
+  tags: "5.4.2.5"
+  when: regles_c['5.4.2.5'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.4.2.5 | Lister les dossiers mal protégés"
+      ansible.builtin.shell: |
+        chemin=$(su - root -c 'echo "$PATH"' | tail -n 1)
+        IFS=:
+        for dossier in $chemin; do
+          if [ -d "$dossier" ]; then find -L "$dossier" -maxdepth 0 '(' ! -user root -o -perm /022 ')'; fi
+        done
+      register: path_a_corriger
+      changed_when: false
+
+    - name: "5.4.2.5 | Réserver l'écriture à root"
+      # Un dossier manquant ou un « . » dans le PATH reste à corriger à la main.
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        follow: true
+        owner: root
+        mode: go-w
+      loop: "{{ path_a_corriger.stdout_lines }}"
+
+- name: "5.4.2.6 | Correction | umask de root"
+  tags: "5.4.2.6"
+  when: regles_c['5.4.2.6'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.4.2.6 | Lister les fichiers avec un umask"
+      ansible.builtin.find:
+        paths: /root
+        patterns: [".profile", ".bashrc"]
+        hidden: true
+        contains: '^\s*umask\s.*'
+      register: root_umask_fichiers
+
+    - name: "5.4.2.6 | Mettre en commentaire les umask trop permissifs"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^([ \t]*umask[ \t]+(?!0{0,2}[2367]7\b).*)$'
+        replace: '# \1'
+      loop: "{{ root_umask_fichiers.files | map(attribute='path') | list }}"
+
+- name: "5.4.2.7 | Correction | comptes de service sans shell"
+  tags: "5.4.2.7"
+  when: regles_c['5.4.2.7'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.4.2.7 | Lister les comptes en faute"
+      ansible.builtin.command: >-
+        awk -F:
+        'FNR == NR { if ($0 ~ /^\// && $0 !~ /nologin$/) valide[$0]; next }
+        $1 !~ /^(root|halt|sync|shutdown|nfsnobody)$/ && ($3 < 1000 || $3 == 65534) && ($7 in valide) { print $1 }'
+        /etc/shells /etc/passwd
+      register: service_a_corriger
+      changed_when: false
+
+    - name: "5.4.2.7 | Leur retirer le shell"
+      ansible.builtin.command: usermod -s /usr/sbin/nologin {{ item }}
+      loop: "{{ service_a_corriger.stdout_lines }}"
+      changed_when: true
+
+- name: "5.4.2.8 | Correction | comptes sans shell verrouillés"
+  tags: "5.4.2.8"
+  when: regles_c['5.4.2.8'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.4.2.8 | Lister les comptes en faute"
+      ansible.builtin.command: >-
+        awk -F:
+        'FILENAME == "/etc/shells" { if ($0 ~ /^\// && $0 !~ /nologin$/) valide[$0]; next }
+        FILENAME == "/etc/shadow" { if ($2 !~ /^[!*]/) ouvert[$1]; next }
+        $1 != "root" && !($7 in valide) && ($1 in ouvert) { print $1 }'
+        /etc/shells /etc/shadow /etc/passwd
+      register: sans_shell_a_corriger
+      changed_when: false
+
+    - name: "5.4.2.8 | Verrouiller ces comptes"
+      ansible.builtin.command: usermod -L {{ item }}
+      loop: "{{ sans_shell_a_corriger.stdout_lines }}"
+      changed_when: true
+
+- name: "5.4.3.2 | Correction | sessions inactives fermées"
+  tags: "5.4.3.2"
+  when: regles_c['5.4.3.2'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.4.3.2 | Chercher un TMOUT réglé ailleurs"
+      ansible.builtin.shell: |
+        grep -lsE '^[^#]*TMOUT' /etc/bash.bashrc /etc/profile /etc/profile.d/*.sh | grep -v '/60-cis-tmout.sh$'
+      register: tmout_ailleurs
+      changed_when: false
+      failed_when: tmout_ailleurs.rc > 1
+
+    - name: "5.4.3.2 | Mettre ces lignes en commentaire"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^([^#\n]*TMOUT.*)$'
+        replace: '# \1'
+      loop: "{{ tmout_ailleurs.stdout_lines }}"
+
+    - name: "5.4.3.2 | Écrire le réglage"
+      ansible.builtin.copy:
+        dest: /etc/profile.d/60-cis-tmout.sh
+        content: "{{ regles_c['5.4.3.2'].attendu[0] }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: "5.4.3.3 | Correction | umask par défaut"
+  tags: "5.4.3.3"
+  when: regles_c['5.4.3.3'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.4.3.3 | Lister les fichiers avec un umask"
+      ansible.builtin.find:
+        paths: /etc/profile.d
+        patterns: "*.sh"
+        hidden: true
+        contains: '^\s*umask\s.*'
+      register: umask_fichiers
+
+    - name: "5.4.3.3 | Mettre en commentaire les umask trop permissifs"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^([ \t]*umask[ \t]+(?!0{0,2}[2367]7\b).*)$'
+        replace: '# \1'
+      loop: "{{ ['/etc/profile'] + umask_fichiers.files | map(attribute='path') | list }}"
+
+    - name: "5.4.3.3 | Écrire le réglage des sessions"
+      ansible.builtin.copy:
+        dest: /etc/profile.d/60-cis-umask.sh
+        content: "{{ regles_c['5.4.3.3'].attendu[0] }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: "5.4.3.3 | Régler UMASK dans login.defs"
+      ansible.builtin.lineinfile:
+        path: /etc/login.defs
+        regexp: '^\s*UMASK\b'
+        line: "{{ regles_c['5.4.3.3'].attendu[1] }}"

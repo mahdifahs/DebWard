@@ -275,3 +275,142 @@ regles_c:
       - "pam_unix.so use_authtok"
     corriger: false
     justification: ""
+
+  # --- Comptes (5.4) ---
+  "5.4.1.1":
+    # Valeur maximale en jours, plus petit accepté, 0 interdit.
+    titre: "Faire expirer les mots de passe après 365 jours"
+    niveau: L1
+    pourquoi: "Un mot de passe volé reste utilisable tant qu'il n'est pas changé. L'expiration limite la durée pendant laquelle un attaquant peut s'en servir."
+    attendu:
+      - "PASS_MAX_DAYS 365"
+    corriger: false
+    justification: ""
+  "5.4.1.3":
+    # Valeur minimale en jours, plus grand accepté.
+    titre: "Prévenir 7 jours avant l'expiration"
+    niveau: L1
+    pourquoi: "Sans avertissement, l'utilisateur est surpris et choisit vite un mot de passe faible."
+    attendu:
+      - "PASS_WARN_AGE 7"
+    corriger: false
+    justification: ""
+  "5.4.1.4":
+    # SHA512 est accepté aussi par le CIS.
+    titre: "Utiliser un hachage fort par défaut"
+    niveau: L1
+    pourquoi: "Ce réglage sert aux mots de passe créés hors de PAM. Un hachage lent complique la tâche de celui qui vole le fichier."
+    attendu:
+      - "ENCRYPT_METHOD YESCRYPT"
+    corriger: false
+    justification: ""
+  "5.4.1.5":
+    # Valeur maximale en jours, plus petit accepté, -1 interdit (jamais désactivé).
+    titre: "Désactiver les comptes 45 jours après l'expiration"
+    niveau: L1
+    pourquoi: "Un compte oublié est une porte d'entrée discrète : personne ne remarque qu'un attaquant l'utilise."
+    attendu:
+      - "INACTIVE=45"
+    corriger: false
+    justification: ""
+  "5.4.1.6":
+    # La liste des comptes en faute doit être vide.
+    titre: "Refuser les dates de changement dans le futur"
+    niveau: L1
+    pourquoi: "Avec une date dans le futur, le mot de passe n'expirerait pas avant longtemps. Cela contourne la règle d'expiration."
+    attendu:
+      - "aucun compte"
+    corriger: false
+    justification: ""
+  "5.4.2.1":
+    # Liste exacte des comptes autorisés.
+    titre: "Réserver l'UID 0 à root"
+    niveau: L1
+    pourquoi: "Tout compte avec l'UID 0 a les droits de root. Un attaquant peut en créer un pour garder un accès caché."
+    attendu:
+      - "root"
+    corriger: false
+    justification: ""
+  "5.4.2.2":
+    # Liste exacte. Les comptes sync, shutdown, halt et operator sont exclus par le CIS.
+    titre: "Réserver le GID 0 à root pour les comptes"
+    niveau: L1
+    pourquoi: "Un compte dont le groupe principal est root peut lire ou modifier des fichiers réservés à root."
+    attendu:
+      - "root"
+    corriger: false
+    justification: ""
+  "5.4.2.3":
+    # Liste exacte des groupes autorisés.
+    titre: "Réserver le GID 0 au groupe root"
+    niveau: L1
+    pourquoi: "Un deuxième groupe avec le GID 0 donnerait les droits du groupe root à ses membres, sans que cela se voie."
+    attendu:
+      - "root"
+    corriger: false
+    justification: ""
+  "5.4.2.4":
+    # P = mot de passe défini, L = compte verrouillé. L'un des deux suffit.
+    titre: "Protéger l'accès au compte root"
+    niveau: L1
+    pourquoi: "Sans mot de passe et sans verrouillage, n'importe qui pourrait devenir root."
+    attendu:
+      - "P"
+      - "L"
+    corriger: false
+    justification: ""
+  "5.4.2.5":
+    # La liste des problèmes doit être vide.
+    titre: "Sécuriser le PATH de root"
+    niveau: L1
+    pourquoi: "Si root cherche ses commandes dans un dossier modifiable par d'autres, un attaquant peut y placer une fausse commande."
+    attendu:
+      - "aucun problème"
+    corriger: false
+    justification: ""
+  "5.4.2.6":
+    # Aucun umask moins strict que 027 dans les fichiers de root.
+    titre: "Garder un umask strict pour root"
+    niveau: L1
+    pourquoi: "Un umask trop permissif rendrait lisibles par tous les fichiers créés par root."
+    attendu:
+      - "aucune ligne"
+    corriger: false
+    justification: ""
+  "5.4.2.7":
+    # La liste des comptes en faute doit être vide.
+    titre: "Interdire la connexion aux comptes de service"
+    niveau: L1
+    pourquoi: "Ces comptes servent à des programmes, pas à des personnes. Avec un shell, un attaquant qui pirate le service pourrait s'en servir."
+    attendu:
+      - "aucun compte"
+    corriger: false
+    justification: ""
+  "5.4.2.8":
+    # La liste des comptes en faute doit être vide.
+    titre: "Verrouiller les comptes sans shell"
+    niveau: L1
+    pourquoi: "Un compte qui ne sert pas à se connecter ne doit pas avoir de mot de passe utilisable."
+    attendu:
+      - "aucun compte"
+    corriger: false
+    justification: ""
+  "5.4.3.2":
+    # Valeur maximale en secondes. x = exportée, r = non modifiable.
+    titre: "Fermer les sessions inactives après 15 minutes"
+    niveau: L1
+    pourquoi: "Une session oubliée ouverte permet à quelqu'un qui passe d'agir à la place de l'utilisateur."
+    attendu:
+      - "typeset -xr TMOUT=900"
+    corriger: false
+    justification: ""
+  "5.4.3.3":
+    # Le premier est pour les sessions, le second pour login.defs. 077 est accepté aussi.
+    titre: "Rendre les nouveaux fichiers privés par défaut"
+    niveau: L1
+    pourquoi: "Avec un umask de 022, tout le monde peut lire les nouveaux fichiers. Avec 027, les autres utilisateurs n'y ont pas accès."
+    attendu:
+      - "umask 027"
+      - "UMASK 027"
+    corriger: false
+    justification: ""

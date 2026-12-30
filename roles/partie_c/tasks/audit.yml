@@ -549,3 +549,344 @@
       {{ 'ERROR' if pam_lignes.rc > 1
          else 'PASS' if regles_c['5.3.3.4.4'].attendu is subset(trouve)
          else 'FAIL' }}
+
+# --- Comptes (5.4) ---
+# Les lectures de /etc/shadow n'affichent que des noms de comptes, jamais les mots de passe hachés.
+
+- name: "5.4.1.1 | Audit | Faire expirer les mots de passe après 365 jours"
+  tags: "5.4.1.1"
+  block:
+    - name: "5.4.1.1 | Lire login.defs"
+      ansible.builtin.command: cat /etc/login.defs
+      register: mdp_max_defaut
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.1.1 | Lister les comptes en faute"
+      ansible.builtin.command: >-
+        awk -F: -v max={{ regles_c['5.4.1.1'].attendu[0].split(' ')[1] | int }}
+        '$2 ~ /^\$/ && ($5 > max || $5 < 1) { print $1 }'
+        /etc/shadow
+      register: mdp_max_comptes
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.1.1 | Résultat"
+      vars:
+        defaut: "{{ mdp_max_defaut.stdout | regex_findall('(?m)^\\s*PASS_MAX_DAYS\\s+([0-9]+)') | map('int') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.4.1.1 :
+          {{ 'ERROR' if mdp_max_defaut.rc != 0 or mdp_max_comptes.rc != 0
+             else 'FAIL' if defaut | length == 0 or mdp_max_comptes.stdout_lines | length > 0
+             else 'PASS' if defaut | min >= 1 and defaut | max <= regles_c['5.4.1.1'].attendu[0].split(' ')[1] | int
+             else 'FAIL' }}
+
+- name: "5.4.1.3 | Audit | Prévenir 7 jours avant l'expiration"
+  tags: "5.4.1.3"
+  block:
+    - name: "5.4.1.3 | Lire login.defs"
+      ansible.builtin.command: cat /etc/login.defs
+      register: mdp_alerte_defaut
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.1.3 | Lister les comptes en faute"
+      ansible.builtin.command: >-
+        awk -F: -v min={{ regles_c['5.4.1.3'].attendu[0].split(' ')[1] | int }}
+        '$2 ~ /^\$/ && ($6 < min) { print $1 }'
+        /etc/shadow
+      register: mdp_alerte_comptes
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.1.3 | Résultat"
+      vars:
+        defaut: "{{ mdp_alerte_defaut.stdout | regex_findall('(?m)^\\s*PASS_WARN_AGE\\s+([0-9]+)') | map('int') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.4.1.3 :
+          {{ 'ERROR' if mdp_alerte_defaut.rc != 0 or mdp_alerte_comptes.rc != 0
+             else 'FAIL' if defaut | length == 0 or mdp_alerte_comptes.stdout_lines | length > 0
+             else 'PASS' if defaut | min >= regles_c['5.4.1.3'].attendu[0].split(' ')[1] | int
+             else 'FAIL' }}
+
+- name: "5.4.1.4 | Audit | Utiliser un hachage fort par défaut"
+  tags: "5.4.1.4"
+  block:
+    - name: "5.4.1.4 | Lire login.defs"
+      ansible.builtin.command: cat /etc/login.defs
+      register: hachage_defaut
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.1.4 | Résultat"
+      vars:
+        methode: "{{ hachage_defaut.stdout | regex_findall('(?m)^\\s*ENCRYPT_METHOD\\s+(\\S+)') | map('upper') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.4.1.4 :
+          {{ 'ERROR' if hachage_defaut.rc != 0
+             else 'PASS' if methode | length > 0 and methode is subset(['YESCRYPT', 'SHA512'])
+             else 'FAIL' }}
+
+- name: "5.4.1.5 | Audit | Désactiver les comptes 45 jours après l'expiration"
+  tags: "5.4.1.5"
+  block:
+    - name: "5.4.1.5 | Lire la valeur par défaut"
+      ansible.builtin.command: useradd -D
+      register: inactif_defaut
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.1.5 | Lister les comptes en faute"
+      ansible.builtin.command: >-
+        awk -F: -v max={{ regles_c['5.4.1.5'].attendu[0].split('=')[1] | int }}
+        '$2 ~ /^\$/ && ($7 > max || $7 < 0) { print $1 }'
+        /etc/shadow
+      register: inactif_comptes
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.1.5 | Résultat"
+      vars:
+        defaut: "{{ inactif_defaut.stdout | regex_findall('INACTIVE=(-?[0-9]+)') | map('int') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.4.1.5 :
+          {{ 'ERROR' if inactif_defaut.rc != 0 or inactif_comptes.rc != 0
+             else 'FAIL' if defaut | length == 0 or inactif_comptes.stdout_lines | length > 0
+             else 'PASS' if defaut[0] >= 0 and defaut[0] <= regles_c['5.4.1.5'].attendu[0].split('=')[1] | int
+             else 'FAIL' }}
+
+- name: "5.4.1.6 | Audit | Refuser les dates de changement dans le futur"
+  tags: "5.4.1.6"
+  block:
+    - name: "5.4.1.6 | Lister les comptes avec une date dans le futur"
+      ansible.builtin.shell: |
+        awk -F: -v jour="$(( $(date +%s) / 86400 ))" '$2 ~ /^\$/ && $3 != "" && $3 > jour { print $1 }' /etc/shadow
+      register: date_future
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.1.6 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.4.1.6 :
+          {{ 'ERROR' if date_future.rc != 0
+             else 'PASS' if date_future.stdout_lines | length == 0
+             else 'FAIL' }}
+
+- name: "5.4.2.1 | Audit | Réserver l'UID 0 à root"
+  tags: "5.4.2.1"
+  block:
+    - name: "5.4.2.1 | Lister les comptes avec l'UID 0"
+      ansible.builtin.command: >-
+        awk -F: '$3 == 0 { print $1 }' /etc/passwd
+      register: uid_zero
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.2.1 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.4.2.1 :
+          {{ 'ERROR' if uid_zero.rc != 0
+             else 'PASS' if uid_zero.stdout_lines == regles_c['5.4.2.1'].attendu
+             else 'FAIL' }}
+
+- name: "5.4.2.2 | Audit | Réserver le GID 0 à root pour les comptes"
+  tags: "5.4.2.2"
+  block:
+    - name: "5.4.2.2 | Lister les comptes avec le GID 0"
+      ansible.builtin.command: >-
+        awk -F: '$1 !~ /^(sync|shutdown|halt|operator)$/ && $4 == 0 { print $1 }' /etc/passwd
+      register: gid_zero_comptes
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.2.2 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.4.2.2 :
+          {{ 'ERROR' if gid_zero_comptes.rc != 0
+             else 'PASS' if gid_zero_comptes.stdout_lines == regles_c['5.4.2.2'].attendu
+             else 'FAIL' }}
+
+- name: "5.4.2.3 | Audit | Réserver le GID 0 au groupe root"
+  tags: "5.4.2.3"
+  block:
+    - name: "5.4.2.3 | Lister les groupes avec le GID 0"
+      ansible.builtin.command: >-
+        awk -F: '$3 == 0 { print $1 }' /etc/group
+      register: gid_zero_groupes
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.2.3 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.4.2.3 :
+          {{ 'ERROR' if gid_zero_groupes.rc != 0
+             else 'PASS' if gid_zero_groupes.stdout_lines == regles_c['5.4.2.3'].attendu
+             else 'FAIL' }}
+
+- name: "5.4.2.4 | Audit | Protéger l'accès au compte root"
+  tags: "5.4.2.4"
+  block:
+    - name: "5.4.2.4 | Lire l'état du mot de passe de root"
+      ansible.builtin.command: passwd -S root
+      register: root_etat
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.2.4 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.4.2.4 :
+          {{ 'ERROR' if root_etat.rc != 0
+             else 'PASS' if root_etat.stdout.split()[1] in regles_c['5.4.2.4'].attendu
+             else 'FAIL' }}
+
+- name: "5.4.2.5 | Audit | Sécuriser le PATH de root"
+  tags: "5.4.2.5"
+  block:
+    - name: "5.4.2.5 | Vérifier chaque dossier du PATH de root"
+      ansible.builtin.shell: |
+        chemin=$(su - root -c 'echo "$PATH"' | tail -n 1)
+        [ -n "$chemin" ] || exit 2
+        # « :: », un « : » au bout ou un point veulent dire « dossier courant ».
+        case ":$chemin:" in *::*|*:.:*) echo "dossier courant dans le PATH" ;; esac
+        IFS=:
+        for dossier in $chemin; do
+          [ -d "$dossier" ] || { echo "$dossier n'est pas un dossier"; continue; }
+          # Mauvais si le propriétaire n'est pas root, ou si d'autres peuvent y écrire.
+          find -L "$dossier" -maxdepth 0 '(' ! -user root -o -perm /022 ')'
+        done
+        exit 0
+      register: root_path
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.2.5 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.4.2.5 :
+          {{ 'ERROR' if root_path.rc != 0
+             else 'PASS' if root_path.stdout_lines | length == 0
+             else 'FAIL' }}
+
+- name: "5.4.2.6 | Audit | Garder un umask strict pour root"
+  tags: "5.4.2.6"
+  block:
+    - name: "5.4.2.6 | Lire les umask des fichiers de root"
+      ansible.builtin.shell: |
+        cat /root/.profile /root/.bashrc 2>/dev/null | grep -E '^\s*umask\s'
+      register: root_umask
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.2.6 | Résultat"
+      vars:
+        mauvais: "{{ root_umask.stdout_lines | reject('search', '^\\s*umask\\s+0{0,2}[2367]7(\\s|$)') | list }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.4.2.6 :
+          {{ 'ERROR' if root_umask.rc > 1
+             else 'PASS' if mauvais | length == 0
+             else 'FAIL' }}
+
+- name: "5.4.2.7 | Audit | Interdire la connexion aux comptes de service"
+  tags: "5.4.2.7"
+  block:
+    - name: "5.4.2.7 | Lister les comptes de service avec un shell"
+      ansible.builtin.command: >-
+        awk -F:
+        'FNR == NR { if ($0 ~ /^\// && $0 !~ /nologin$/) valide[$0]; next }
+        $1 !~ /^(root|halt|sync|shutdown|nfsnobody)$/ && ($3 < 1000 || $3 == 65534) && ($7 in valide) { print $1 }'
+        /etc/shells /etc/passwd
+      register: service_shell
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.2.7 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.4.2.7 :
+          {{ 'ERROR' if service_shell.rc != 0
+             else 'PASS' if service_shell.stdout_lines | length == 0
+             else 'FAIL' }}
+
+- name: "5.4.2.8 | Audit | Verrouiller les comptes sans shell"
+  tags: "5.4.2.8"
+  block:
+    - name: "5.4.2.8 | Lister les comptes sans shell et non verrouillés"
+      ansible.builtin.command: >-
+        awk -F:
+        'FILENAME == "/etc/shells" { if ($0 ~ /^\// && $0 !~ /nologin$/) valide[$0]; next }
+        FILENAME == "/etc/shadow" { if ($2 !~ /^[!*]/) ouvert[$1]; next }
+        $1 != "root" && !($7 in valide) && ($1 in ouvert) { print $1 }'
+        /etc/shells /etc/shadow /etc/passwd
+      register: sans_shell_ouvert
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.2.8 | Résultat"
+      ansible.builtin.debug:
+        msg: >-
+          5.4.2.8 :
+          {{ 'ERROR' if sans_shell_ouvert.rc != 0
+             else 'PASS' if sans_shell_ouvert.stdout_lines | length == 0
+             else 'FAIL' }}
+
+- name: "5.4.3.2 | Audit | Fermer les sessions inactives après 15 minutes"
+  tags: "5.4.3.2"
+  block:
+    - name: "5.4.3.2 | Lire les lignes TMOUT"
+      ansible.builtin.shell: |
+        grep -hsE '^[^#]*TMOUT' /etc/bash.bashrc /etc/profile /etc/profile.d/*.sh
+      register: tmout_lignes
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.3.2 | Résultat"
+      vars:
+        valeurs: "{{ tmout_lignes.stdout | regex_findall('TMOUT=([0-9]+)') | map('int') | list }}"
+        limite: "{{ regles_c['5.4.3.2'].attendu[0].split('=')[1] | int }}"
+        protege: "{{ 'typeset -xr TMOUT=' in tmout_lignes.stdout
+            or (tmout_lignes.stdout is search('readonly.*TMOUT') and tmout_lignes.stdout is search('export.*TMOUT')) }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.4.3.2 :
+          {{ 'ERROR' if tmout_lignes.rc > 1 and tmout_lignes.stdout == ''
+             else 'FAIL' if valeurs | length == 0 or not protege
+             else 'PASS' if valeurs | min >= 1 and valeurs | max <= limite | int
+             else 'FAIL' }}
+
+- name: "5.4.3.3 | Audit | Rendre les nouveaux fichiers privés par défaut"
+  tags: "5.4.3.3"
+  block:
+    - name: "5.4.3.3 | Lire les umask des sessions"
+      ansible.builtin.shell: |
+        cat /etc/profile /etc/profile.d/*.sh 2>/dev/null | grep -E '^\s*umask\s'
+      register: umask_sessions
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.3.3 | Lire login.defs"
+      ansible.builtin.command: cat /etc/login.defs
+      register: umask_defaut
+      changed_when: false
+      failed_when: false
+
+    - name: "5.4.3.3 | Résultat"
+      vars:
+        mauvais: "{{ umask_sessions.stdout_lines | reject('search', '^\\s*umask\\s+0{0,2}[2367]7(\\s|$)') | list }}"
+        defaut: "{{ umask_defaut.stdout | regex_findall('(?m)^\\s*UMASK\\s+([0-7]+)') }}"
+      ansible.builtin.debug:
+        msg: >-
+          5.4.3.3 :
+          {{ 'ERROR' if umask_sessions.rc > 1 or umask_defaut.rc != 0
+             else 'FAIL' if umask_sessions.stdout_lines | length == 0 or mauvais | length > 0 or defaut | length == 0
+             else 'PASS' if defaut | reject('match', '^0{0,2}[2367]7$') | list | length == 0
+             else 'FAIL' }}
