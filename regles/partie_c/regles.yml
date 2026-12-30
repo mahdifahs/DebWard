@@ -52,3 +52,226 @@ regles_c:
       - "sugroup=vide"
     corriger: false
     justification: ""
+
+  # --- Mots de passe et blocage (5.3) ---
+  "5.3.1.1":
+    titre: "Installer et mettre à jour le système de connexion PAM"
+    niveau: L1
+    pourquoi: "PAM décide qui peut se connecter. Une version ancienne peut contenir une faille déjà connue des attaquants."
+    attendu:
+      - "libpam-runtime=a-jour"
+    corriger: false
+    justification: ""
+  "5.3.1.2":
+    titre: "Installer et mettre à jour les modules de PAM"
+    niveau: L1
+    pourquoi: "Ces modules vérifient les mots de passe et bloquent les comptes. Une faille dedans touche toutes les connexions."
+    attendu:
+      - "libpam-modules=a-jour"
+    corriger: false
+    justification: ""
+  "5.3.1.3":
+    titre: "Installer et mettre à jour le contrôle de qualité des mots de passe"
+    niveau: L1
+    pourquoi: "Sans ce paquet, rien n'empêche de choisir un mot de passe faible."
+    attendu:
+      - "libpam-pwquality=a-jour"
+    corriger: false
+    justification: ""
+  "5.3.1.4":
+    titre: "Installer et mettre à jour le dictionnaire des mots de passe faibles"
+    niveau: L1
+    pourquoi: "Ce paquet fournit la liste de mots courants qui sert à refuser les mots de passe faciles à deviner."
+    attendu:
+      - "cracklib-runtime=a-jour"
+    corriger: false
+    justification: ""
+  "5.3.2.1":
+    titre: "Activer pam_unix"
+    niveau: L1
+    pourquoi: "pam_unix est le module de base qui vérifie le mot de passe. Sans lui, la connexion normale ne fonctionne pas."
+    attendu:
+      - "common-account:pam_unix.so"
+      - "common-auth:pam_unix.so"
+      - "common-password:pam_unix.so"
+      - "common-session:pam_unix.so"
+      - "common-session-noninteractive:pam_unix.so"
+    corriger: false
+    justification: ""
+  "5.3.2.2":
+    # preauth vérifie si le compte est bloqué, authfail compte l'échec.
+    titre: "Activer pam_faillock"
+    niveau: L1
+    pourquoi: "pam_faillock compte les échecs de connexion. Sans lui, un attaquant peut essayer des mots de passe sans limite."
+    attendu:
+      - "common-auth:preauth"
+      - "common-auth:authfail"
+      - "common-account:pam_faillock.so"
+    corriger: false
+    justification: ""
+  "5.3.2.3":
+    titre: "Activer pam_pwquality"
+    niveau: L1
+    pourquoi: "Les règles de qualité ne servent à rien si le module qui les applique n'est pas activé."
+    attendu:
+      - "common-password:pam_pwquality.so"
+    corriger: false
+    justification: ""
+  "5.3.2.4":
+    titre: "Activer pam_pwhistory"
+    niveau: L1
+    pourquoi: "Sans historique, un utilisateur peut remettre un ancien mot de passe déjà volé."
+    attendu:
+      - "common-password:pam_pwhistory.so"
+    corriger: false
+    justification: ""
+  "5.3.3.1.1":
+    # Valeur maximale, plus petit accepté, 0 interdit.
+    titre: "Bloquer le compte après 5 échecs"
+    niveau: L1
+    pourquoi: "Une attaque par force brute essaie des milliers de mots de passe. Après 5 échecs, le compte se bloque et l'attaque s'arrête."
+    attendu:
+      - "deny = 5"
+    corriger: false
+    justification: ""
+  "5.3.3.1.2":
+    # Valeur minimale en secondes, plus grand accepté, 0 = jamais débloqué.
+    titre: "Garder le compte bloqué 15 minutes"
+    niveau: L1
+    pourquoi: "Si le compte se débloquait tout de suite, l'attaquant reprendrait aussitôt. 15 minutes rendent l'attaque beaucoup trop lente."
+    attendu:
+      - "unlock_time = 900"
+    corriger: false
+    justification: ""
+  "5.3.3.2.1":
+    # Valeur minimale, plus grand accepté.
+    titre: "Imposer au moins 2 caractères différents de l'ancien mot de passe"
+    niveau: L1
+    pourquoi: "Changer un seul caractère ne protège pas : qui connaît l'ancien mot de passe devine le nouveau."
+    attendu:
+      - "difok = 2"
+    corriger: false
+    justification: ""
+  "5.3.3.2.2":
+    # Valeur minimale, plus grand accepté.
+    titre: "Imposer des mots de passe d'au moins 14 caractères"
+    niveau: L1
+    pourquoi: "Chaque caractère en plus multiplie le nombre d'essais nécessaires. La longueur est la meilleure protection contre la force brute."
+    attendu:
+      - "minlen = 14"
+    corriger: false
+    justification: ""
+  "5.3.3.2.3":
+    # Règle Manual : le CIS laisse choisir la valeur, nous avons pris 3. Valeur minimale.
+    titre: "Imposer 3 types de caractères"
+    niveau: L1
+    pourquoi: "Mélanger minuscules, majuscules, chiffres ou symboles augmente le nombre de combinaisons à essayer."
+    attendu:
+      - "minclass = 3"
+    corriger: false
+    justification: ""
+  "5.3.3.2.4":
+    # Valeur maximale, plus petit accepté, 0 interdit (désactivé).
+    titre: "Refuser plus de 3 caractères identiques à la suite"
+    niveau: L1
+    pourquoi: "Un mot de passe comme aaaaaa est long mais très facile à deviner."
+    attendu:
+      - "maxrepeat = 3"
+    corriger: false
+    justification: ""
+  "5.3.3.2.5":
+    # Valeur maximale, plus petit accepté, 0 interdit (désactivé).
+    titre: "Refuser les suites comme 12345 ou abcde"
+    niveau: L1
+    pourquoi: "Les suites de lettres ou de chiffres sont parmi les premières essayées par les attaquants."
+    attendu:
+      - "maxsequence = 3"
+    corriger: false
+    justification: ""
+  "5.3.3.2.6":
+    # Actif par défaut : on vérifie que personne ne l'a désactivé.
+    titre: "Refuser les mots du dictionnaire"
+    niveau: L1
+    pourquoi: "Les outils d'attaque commencent par des listes de mots courants. Ce contrôle refuse ces mots."
+    attendu:
+      - "dictcheck=0 absent"
+    corriger: false
+    justification: ""
+  "5.3.3.2.7":
+    # Actif par défaut : on vérifie que personne ne l'a désactivé.
+    titre: "Refuser vraiment les mots de passe faibles"
+    niveau: L1
+    pourquoi: "Avec enforcing = 0, un mauvais mot de passe donne seulement un avertissement et il est accepté quand même."
+    attendu:
+      - "enforcing=0 absent"
+    corriger: false
+    justification: ""
+  "5.3.3.2.8":
+    titre: "Appliquer les règles de qualité à root aussi"
+    niveau: L1
+    pourquoi: "root a tous les droits : c'est le compte où un mot de passe faible serait le plus grave."
+    attendu:
+      - "enforce_for_root"
+    corriger: false
+    justification: ""
+  "5.3.3.3.1":
+    # Valeur minimale, plus grand accepté. À régler à un seul endroit.
+    titre: "Mémoriser les 24 derniers mots de passe"
+    niveau: L1
+    pourquoi: "Sans mémoire, on peut alterner entre deux mots de passe. Un mot de passe volé redeviendrait alors valable."
+    attendu:
+      - "remember = 24"
+    corriger: false
+    justification: ""
+  "5.3.3.3.2":
+    # À régler à un seul endroit.
+    titre: "Appliquer l'historique à root aussi"
+    niveau: L1
+    pourquoi: "root ne doit pas pouvoir reprendre un ancien mot de passe qui a peut-être fuité."
+    attendu:
+      - "enforce_for_root"
+    corriger: false
+    justification: ""
+  "5.3.3.3.3":
+    titre: "Faire réutiliser à pam_pwhistory le mot de passe déjà contrôlé"
+    niveau: L1
+    pourquoi: "L'historique doit vérifier le mot de passe déjà validé par le contrôle de qualité, et non en demander un autre qui y échapperait."
+    attendu:
+      - "pam_pwhistory.so use_authtok"
+    corriger: false
+    justification: ""
+  "5.3.3.4.1":
+    # Valeur interdite : elle ne doit apparaître sur aucune ligne pam_unix.
+    titre: "Interdire les mots de passe vides"
+    niveau: L1
+    pourquoi: "Avec nullok, un compte sans mot de passe peut se connecter. N'importe qui pourrait entrer."
+    attendu:
+      - "nullok=absent"
+    corriger: false
+    justification: ""
+  "5.3.3.4.2":
+    # Valeur interdite : elle ne doit apparaître sur aucune ligne pam_unix.
+    titre: "Ne pas garder l'historique avec pam_unix"
+    niveau: L1
+    pourquoi: "L'ancien historique de pam_unix protège mal les mots de passe enregistrés. C'est pam_pwhistory qui s'en charge."
+    attendu:
+      - "remember=absent"
+    corriger: false
+    justification: ""
+  "5.3.3.4.3":
+    # sha512 est accepté aussi par le CIS.
+    titre: "Protéger les mots de passe avec un hachage fort"
+    niveau: L1
+    pourquoi: "Si le fichier des mots de passe est volé, un hachage lent comme yescrypt rend leur découverte beaucoup plus longue."
+    attendu:
+      - "yescrypt"
+    corriger: false
+    justification: ""
+  "5.3.3.4.4":
+    titre: "Faire réutiliser à pam_unix le mot de passe déjà contrôlé"
+    niveau: L1
+    pourquoi: "pam_unix doit enregistrer le mot de passe déjà vérifié par les autres modules. Sinon un mot de passe non contrôlé pourrait passer."
+    attendu:
+      - "pam_unix.so use_authtok"
+    corriger: false
+    justification: ""

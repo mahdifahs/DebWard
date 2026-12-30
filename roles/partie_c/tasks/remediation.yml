@@ -104,3 +104,472 @@
         regexp: '^\s*auth\s+\S+\s+pam_wheel\.so'
         insertafter: '^\s*auth\s+sufficient\s+pam_rootok\.so'
         line: "{{ regles_c['5.2.7'].attendu[0] }}"
+
+# --- Mots de passe et blocage (5.3) ---
+# pam-auth-update reconstruit les fichiers /etc/pam.d/common-* à partir des profils de /usr/share/pam-configs.
+
+- name: "5.3.1.1 | Correction | libpam-runtime"
+  tags: "5.3.1.1"
+  when: regles_c['5.3.1.1'].corriger | bool or tout_corriger | default(false) | bool
+  ansible.builtin.apt:
+    name: libpam-runtime
+    state: latest
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: "5.3.1.2 | Correction | libpam-modules"
+  tags: "5.3.1.2"
+  when: regles_c['5.3.1.2'].corriger | bool or tout_corriger | default(false) | bool
+  ansible.builtin.apt:
+    name: libpam-modules
+    state: latest
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: "5.3.1.3 | Correction | libpam-pwquality"
+  tags: "5.3.1.3"
+  when: regles_c['5.3.1.3'].corriger | bool or tout_corriger | default(false) | bool
+  ansible.builtin.apt:
+    name: libpam-pwquality
+    state: latest
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: "5.3.1.4 | Correction | cracklib-runtime"
+  tags: "5.3.1.4"
+  when: regles_c['5.3.1.4'].corriger | bool or tout_corriger | default(false) | bool
+  ansible.builtin.apt:
+    name: cracklib-runtime
+    state: latest
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: "5.3.2.1 | Correction | pam_unix activé"
+  tags: "5.3.2.1"
+  when: regles_c['5.3.2.1'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.3.2.1 | Vérifier s'il est déjà actif"
+      ansible.builtin.command: grep -E "^[^#]*pam_unix.so" /etc/pam.d/common-auth
+      register: deja_actif
+      changed_when: false
+      failed_when: deja_actif.rc > 1
+
+    - name: "5.3.2.1 | Activer le profil"
+      ansible.builtin.command: pam-auth-update --enable unix
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+      when: deja_actif.rc == 1
+      changed_when: true
+
+- name: "5.3.2.2 | Correction | pam_faillock activé"
+  tags: "5.3.2.2"
+  when: regles_c['5.3.2.2'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.3.2.2 | Écrire le profil faillock"
+      ansible.builtin.copy:
+        dest: /usr/share/pam-configs/faillock
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          Name: Bloquer le compte après trop d'échecs
+          Default: yes
+          Priority: 0
+          Auth-Type: Primary
+          Auth:
+            [default=die] pam_faillock.so authfail
+
+    - name: "5.3.2.2 | Écrire le profil faillock_notify"
+      ansible.builtin.copy:
+        dest: /usr/share/pam-configs/faillock_notify
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          Name: Vérifier si le compte est bloqué
+          Default: yes
+          Priority: 1024
+          Auth-Type: Primary
+          Auth:
+            requisite pam_faillock.so preauth
+          Account-Type: Primary
+          Account:
+            required pam_faillock.so
+
+    - name: "5.3.2.2 | Vérifier s'il est déjà actif"
+      ansible.builtin.command: grep -E "^[^#]*pam_faillock.so.*authfail" /etc/pam.d/common-auth
+      register: deja_actif
+      changed_when: false
+      failed_when: deja_actif.rc > 1
+
+    - name: "5.3.2.2 | Activer le profil"
+      ansible.builtin.command: pam-auth-update --enable faillock faillock_notify
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+      when: deja_actif.rc == 1
+      changed_when: true
+
+- name: "5.3.2.3 | Correction | pam_pwquality activé"
+  tags: "5.3.2.3"
+  when: regles_c['5.3.2.3'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.3.2.3 | Vérifier s'il est déjà actif"
+      ansible.builtin.command: grep -E "^[^#]*pam_pwquality.so" /etc/pam.d/common-password
+      register: deja_actif
+      changed_when: false
+      failed_when: deja_actif.rc > 1
+
+    - name: "5.3.2.3 | Activer le profil"
+      ansible.builtin.command: pam-auth-update --enable pwquality
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+      when: deja_actif.rc == 1
+      changed_when: true
+
+- name: "5.3.2.4 | Correction | pam_pwhistory activé"
+  tags: "5.3.2.4"
+  when: regles_c['5.3.2.4'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    # Priorité 1023 : juste après pwquality (1024), qui demande le mot de passe.
+    # Password-Initial sert si ce module est le premier : use_authtok n'y a pas de sens.
+    - name: "5.3.2.4 | Écrire le profil pwhistory"
+      ansible.builtin.copy:
+        dest: /usr/share/pam-configs/pwhistory
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          Name: Historique des mots de passe
+          Default: yes
+          Priority: 1023
+          Password-Type: Primary
+          Password:
+            requisite pam_pwhistory.so use_authtok
+          Password-Initial:
+            requisite pam_pwhistory.so
+
+    - name: "5.3.2.4 | Vérifier s'il est déjà actif"
+      ansible.builtin.command: grep -E "^[^#]*pam_pwhistory.so" /etc/pam.d/common-password
+      register: deja_actif
+      changed_when: false
+      failed_when: deja_actif.rc > 1
+
+    - name: "5.3.2.4 | Activer le profil"
+      ansible.builtin.command: pam-auth-update --enable pwhistory
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+      when: deja_actif.rc == 1
+      changed_when: true
+
+- name: "5.3.3.1.1 | Correction | blocage après 5 échecs"
+  tags: "5.3.3.1.1"
+  when: regles_c['5.3.3.1.1'].corriger | bool or tout_corriger | default(false) | bool
+  ansible.builtin.lineinfile:
+    path: /etc/security/faillock.conf
+    regexp: '^\s*#?\s*deny\b'
+    line: "{{ regles_c['5.3.3.1.1'].attendu[0] }}"
+
+- name: "5.3.3.1.2 | Correction | blocage de 15 minutes"
+  tags: "5.3.3.1.2"
+  when: regles_c['5.3.3.1.2'].corriger | bool or tout_corriger | default(false) | bool
+  ansible.builtin.lineinfile:
+    path: /etc/security/faillock.conf
+    regexp: '^\s*#?\s*unlock_time\b'
+    line: "{{ regles_c['5.3.3.1.2'].attendu[0] }}"
+
+- name: "5.3.3.2.1 | Correction | difok"
+  tags: "5.3.3.2.1"
+  when: regles_c['5.3.3.2.1'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    # pwquality.conf passe avant les fichiers de pwquality.conf.d : on y retire l'ancien réglage.
+    - name: "5.3.3.2.1 | Retirer l'ancien réglage"
+      ansible.builtin.lineinfile:
+        path: /etc/security/pwquality.conf
+        regexp: '^\s*difok\b'
+        state: absent
+
+    - name: "5.3.3.2.1 | Créer le dossier des réglages"
+      ansible.builtin.file:
+        path: /etc/security/pwquality.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: "5.3.3.2.1 | Écrire le réglage"
+      ansible.builtin.copy:
+        dest: /etc/security/pwquality.conf.d/60-cis-difok.conf
+        content: "{{ regles_c['5.3.3.2.1'].attendu[0] }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: "5.3.3.2.2 | Correction | minlen"
+  tags: "5.3.3.2.2"
+  when: regles_c['5.3.3.2.2'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    # pwquality.conf passe avant les fichiers de pwquality.conf.d : on y retire l'ancien réglage.
+    - name: "5.3.3.2.2 | Retirer l'ancien réglage"
+      ansible.builtin.lineinfile:
+        path: /etc/security/pwquality.conf
+        regexp: '^\s*minlen\b'
+        state: absent
+
+    - name: "5.3.3.2.2 | Créer le dossier des réglages"
+      ansible.builtin.file:
+        path: /etc/security/pwquality.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: "5.3.3.2.2 | Écrire le réglage"
+      ansible.builtin.copy:
+        dest: /etc/security/pwquality.conf.d/60-cis-minlen.conf
+        content: "{{ regles_c['5.3.3.2.2'].attendu[0] }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: "5.3.3.2.3 | Correction | minclass"
+  tags: "5.3.3.2.3"
+  when: regles_c['5.3.3.2.3'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    # pwquality.conf passe avant les fichiers de pwquality.conf.d : on y retire l'ancien réglage.
+    - name: "5.3.3.2.3 | Retirer l'ancien réglage"
+      ansible.builtin.lineinfile:
+        path: /etc/security/pwquality.conf
+        regexp: '^\s*minclass\b'
+        state: absent
+
+    - name: "5.3.3.2.3 | Créer le dossier des réglages"
+      ansible.builtin.file:
+        path: /etc/security/pwquality.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: "5.3.3.2.3 | Écrire le réglage"
+      ansible.builtin.copy:
+        dest: /etc/security/pwquality.conf.d/60-cis-minclass.conf
+        content: "{{ regles_c['5.3.3.2.3'].attendu[0] }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: "5.3.3.2.4 | Correction | maxrepeat"
+  tags: "5.3.3.2.4"
+  when: regles_c['5.3.3.2.4'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    # pwquality.conf passe avant les fichiers de pwquality.conf.d : on y retire l'ancien réglage.
+    - name: "5.3.3.2.4 | Retirer l'ancien réglage"
+      ansible.builtin.lineinfile:
+        path: /etc/security/pwquality.conf
+        regexp: '^\s*maxrepeat\b'
+        state: absent
+
+    - name: "5.3.3.2.4 | Créer le dossier des réglages"
+      ansible.builtin.file:
+        path: /etc/security/pwquality.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: "5.3.3.2.4 | Écrire le réglage"
+      ansible.builtin.copy:
+        dest: /etc/security/pwquality.conf.d/60-cis-maxrepeat.conf
+        content: "{{ regles_c['5.3.3.2.4'].attendu[0] }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: "5.3.3.2.5 | Correction | maxsequence"
+  tags: "5.3.3.2.5"
+  when: regles_c['5.3.3.2.5'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    # pwquality.conf passe avant les fichiers de pwquality.conf.d : on y retire l'ancien réglage.
+    - name: "5.3.3.2.5 | Retirer l'ancien réglage"
+      ansible.builtin.lineinfile:
+        path: /etc/security/pwquality.conf
+        regexp: '^\s*maxsequence\b'
+        state: absent
+
+    - name: "5.3.3.2.5 | Créer le dossier des réglages"
+      ansible.builtin.file:
+        path: /etc/security/pwquality.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: "5.3.3.2.5 | Écrire le réglage"
+      ansible.builtin.copy:
+        dest: /etc/security/pwquality.conf.d/60-cis-maxsequence.conf
+        content: "{{ regles_c['5.3.3.2.5'].attendu[0] }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: "5.3.3.2.6 | Correction | dictcheck jamais désactivé"
+  tags: "5.3.3.2.6"
+  when: regles_c['5.3.3.2.6'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.3.3.2.6 | Lister les fichiers de pwquality"
+      ansible.builtin.find:
+        paths: /etc/security
+        patterns: "*.conf"
+        recurse: true
+        contains: '^\s*dictcheck\s*=\s*0'
+      register: dictcheck_fichiers
+
+    - name: "5.3.3.2.6 | Mettre dictcheck = 0 en commentaire"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^(\s*dictcheck\s*=\s*0)'
+        replace: '# \1'
+      loop: "{{ dictcheck_fichiers.files | map(attribute='path') | list }}"
+
+- name: "5.3.3.2.7 | Correction | enforcing jamais désactivé"
+  tags: "5.3.3.2.7"
+  when: regles_c['5.3.3.2.7'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.3.3.2.7 | Lister les fichiers de pwquality"
+      ansible.builtin.find:
+        paths: /etc/security
+        patterns: "*.conf"
+        recurse: true
+        contains: '^\s*enforcing\s*=\s*0'
+      register: enforcing_fichiers
+
+    - name: "5.3.3.2.7 | Mettre enforcing = 0 en commentaire"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^(\s*enforcing\s*=\s*0)'
+        replace: '# \1'
+      loop: "{{ enforcing_fichiers.files | map(attribute='path') | list }}"
+
+- name: "5.3.3.2.8 | Correction | enforce_for_root"
+  tags: "5.3.3.2.8"
+  when: regles_c['5.3.3.2.8'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    # pwquality.conf passe avant les fichiers de pwquality.conf.d : on y retire l'ancien réglage.
+    - name: "5.3.3.2.8 | Retirer l'ancien réglage"
+      ansible.builtin.lineinfile:
+        path: /etc/security/pwquality.conf
+        regexp: '^\s*enforce_for_root\b'
+        state: absent
+
+    - name: "5.3.3.2.8 | Créer le dossier des réglages"
+      ansible.builtin.file:
+        path: /etc/security/pwquality.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: "5.3.3.2.8 | Écrire le réglage"
+      ansible.builtin.copy:
+        dest: /etc/security/pwquality.conf.d/60-cis-enforce-for-root.conf
+        content: "{{ regles_c['5.3.3.2.8'].attendu[0] }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: "5.3.3.3.1 | Correction | 24 mots de passe mémorisés"
+  tags: "5.3.3.3.1"
+  when: regles_c['5.3.3.3.1'].corriger | bool or tout_corriger | default(false) | bool
+  ansible.builtin.lineinfile:
+    path: /etc/security/pwhistory.conf
+    regexp: '^\s*#?\s*remember\b'
+    line: "{{ regles_c['5.3.3.3.1'].attendu[0] }}"
+
+- name: "5.3.3.3.2 | Correction | historique pour root"
+  tags: "5.3.3.3.2"
+  when: regles_c['5.3.3.3.2'].corriger | bool or tout_corriger | default(false) | bool
+  ansible.builtin.lineinfile:
+    path: /etc/security/pwhistory.conf
+    regexp: '^\s*#?\s*enforce_for_root\b'
+    line: "{{ regles_c['5.3.3.3.2'].attendu[0] }}"
+
+- name: "5.3.3.3.3 | Correction | use_authtok pour pam_pwhistory"
+  tags: "5.3.3.3.3"
+  when: regles_c['5.3.3.3.3'].corriger | bool or tout_corriger | default(false) | bool
+  # Le profil écrit par 5.3.2.4 contient déjà use_authtok : on vérifie seulement qu'il est appliqué.
+  ansible.builtin.command: grep -E "^[^#]*pam_pwhistory.so.*use_authtok" /etc/pam.d/common-password
+  register: pwhistory_authtok
+  changed_when: false
+  failed_when: pwhistory_authtok.rc != 0
+
+- name: "5.3.3.4.1 | Correction | nullok interdit"
+  tags: "5.3.3.4.1"
+  when: regles_c['5.3.3.4.1'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.3.3.4.1 | Modifier le profil unix"
+      ansible.builtin.replace:
+        path: /usr/share/pam-configs/unix
+        regexp: '(pam_unix\.so.*)\s+nullok\b'
+        replace: '\1'
+      register: profil_modifie
+
+    - name: "5.3.3.4.1 | Appliquer le profil"
+      ansible.builtin.command: pam-auth-update --enable unix
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+      when: profil_modifie is changed
+      changed_when: true
+
+- name: "5.3.3.4.2 | Correction | remember interdit dans pam_unix"
+  tags: "5.3.3.4.2"
+  when: regles_c['5.3.3.4.2'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.3.3.4.2 | Modifier le profil unix"
+      ansible.builtin.replace:
+        path: /usr/share/pam-configs/unix
+        regexp: '(pam_unix\.so.*)\s+remember=\d+'
+        replace: '\1'
+      register: profil_modifie
+
+    - name: "5.3.3.4.2 | Appliquer le profil"
+      ansible.builtin.command: pam-auth-update --enable unix
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+      when: profil_modifie is changed
+      changed_when: true
+
+- name: "5.3.3.4.3 | Correction | hachage fort"
+  tags: "5.3.3.4.3"
+  when: regles_c['5.3.3.4.3'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.3.3.4.3 | Modifier le profil unix"
+      ansible.builtin.replace:
+        path: /usr/share/pam-configs/unix
+        regexp: '(pam_unix\.so obscure)(?!.*(yescrypt|sha512))'
+        replace: '\1 yescrypt'
+      register: profil_modifie
+
+    - name: "5.3.3.4.3 | Appliquer le profil"
+      ansible.builtin.command: pam-auth-update --enable unix
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+      when: profil_modifie is changed
+      changed_when: true
+
+- name: "5.3.3.4.4 | Correction | use_authtok pour pam_unix"
+  tags: "5.3.3.4.4"
+  when: regles_c['5.3.3.4.4'].corriger | bool or tout_corriger | default(false) | bool
+  block:
+    - name: "5.3.3.4.4 | Modifier le profil unix"
+      ansible.builtin.replace:
+        path: /usr/share/pam-configs/unix
+        regexp: '(pam_unix\.so obscure)(?!.*use_authtok)(?=.*try_first_pass)'
+        replace: '\1 use_authtok'
+      register: profil_modifie
+
+    - name: "5.3.3.4.4 | Appliquer le profil"
+      ansible.builtin.command: pam-auth-update --enable unix
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+      when: profil_modifie is changed
+      changed_when: true
