@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Rapport DebWard</title>
+<style>body { color: black; background: white; font-family: sans-serif; margin: 2em; }
+table { border-collapse: collapse; } th, td { border: 1px solid black; padding: 4px 8px; text-align: left; }</style>
+</head><body><h1>Rapport DebWard</h1>
+<p>Date : 30/12/2026 21:48:09<br>Audit : Tout<br>PASS : 101, FAIL : 51, MANUEL : 1</p>
+<table><tr><th>Règle</th><th>Titre</th><th>Résultat</th></tr>
+<tr><td>1.1.1.1</td><td>Désactiver le module noyau cramfs</td><td>PASS</td></tr>
+<tr><td>1.1.1.2</td><td>Désactiver le module noyau freevxfs</td><td>PASS</td></tr>
+<tr><td>1.1.1.3</td><td>Désactiver le module noyau hfs</td><td>PASS</td></tr>
+<tr><td>1.1.1.4</td><td>Désactiver le module noyau hfsplus</td><td>PASS</td></tr>
+<tr><td>1.1.1.5</td><td>Désactiver le module noyau jffs2</td><td>PASS</td></tr>
+<tr><td>1.1.1.9</td><td>Désactiver le module noyau firewire-core</td><td>PASS</td></tr>
+<tr><td>1.1.1.10</td><td>Désactiver le module noyau usb-storage</td><td>FAIL</td></tr>
+<tr><td>1.1.2.1.1</td><td>Monter /tmp en tmpfs ou sur une partition séparée</td><td>PASS</td></tr>
+<tr><td>1.1.2.1.2</td><td>Ajouter l&#x27;option nodev sur /tmp</td><td>PASS</td></tr>
+<tr><td>1.1.2.1.3</td><td>Ajouter l&#x27;option nosuid sur /tmp</td><td>PASS</td></tr>
+<tr><td>1.1.2.1.4</td><td>Ajouter l&#x27;option noexec sur /tmp</td><td>PASS</td></tr>
+<tr><td>1.1.2.2.1</td><td>Monter /dev/shm en tmpfs ou sur une partition séparée</td><td>PASS</td></tr>
+<tr><td>1.1.2.2.2</td><td>Ajouter l&#x27;option nodev sur /dev/shm</td><td>PASS</td></tr>
+<tr><td>1.1.2.2.3</td><td>Ajouter l&#x27;option nosuid sur /dev/shm</td><td>PASS</td></tr>
+<tr><td>1.1.2.2.4</td><td>Ajouter l&#x27;option noexec sur /dev/shm</td><td>PASS</td></tr>
+<tr><td>1.2.2.1</td><td>Installer les mises à jour et les correctifs de sécurité</td><td>FAIL</td></tr>
+<tr><td>1.3.1.1</td><td>Installer les paquets AppArmor</td><td>PASS</td></tr>
+<tr><td>1.3.1.2</td><td>Activer AppArmor</td><td>PASS</td></tr>
+<tr><td>1.4.1</td><td>Protéger GRUB par un mot de passe</td><td>FAIL</td></tr>
+<tr><td>1.4.2</td><td>Restreindre l&#x27;accès au fichier de configuration de GRUB</td><td>PASS</td></tr>
+<tr><td>1.5.1</td><td>Protéger la création de liens physiques</td><td>PASS</td></tr>
+<tr><td>1.5.3</td><td>Limiter l&#x27;espionnage entre processus (ptrace)</td><td>PASS</td></tr>
+<tr><td>1.5.4</td><td>Interdire les vidages mémoire des programmes SUID</td><td>PASS</td></tr>
+<tr><td>1.5.5</td><td>Réserver les messages du noyau aux administrateurs</td><td>PASS</td></tr>
+<tr><td>1.5.8</td><td>Masquer les adresses mémoire du noyau</td><td>PASS</td></tr>
+<tr><td>1.5.9</td><td>Activer la disposition aléatoire de la mémoire (ASLR)</td><td>PASS</td></tr>
+<tr><td>1.6.1</td><td>Configurer le message affiché après connexion (/etc/motd)</td><td>PASS</td></tr>
+<tr><td>1.6.2</td><td>Configurer le message affiché avant connexion locale (/etc/issue)</td><td>PASS</td></tr>
+<tr><td>1.6.3</td><td>Configurer le message affiché avant connexion distante (/etc/issue.net)</td><td>PASS</td></tr>
+<tr><td>1.6.6</td><td>Protéger l&#x27;accès à /etc/motd</td><td>PASS</td></tr>
+<tr><td>1.6.7</td><td>Protéger l&#x27;accès à /etc/issue</td><td>PASS</td></tr>
+<tr><td>1.6.8</td><td>Protéger l&#x27;accès à /etc/issue.net</td><td>PASS</td></tr>
+<tr><td>7.1.1</td><td>Protéger l&#x27;accès à /etc/passwd</td><td>PASS</td></tr>
+<tr><td>7.1.2</td><td>Protéger l&#x27;accès à /etc/passwd-</td><td>PASS</td></tr>
+<tr><td>7.1.3</td><td>Protéger l&#x27;accès à /etc/group</td><td>PASS</td></tr>
+<tr><td>7.1.4</td><td>Protéger l&#x27;accès à /etc/group-</td><td>PASS</td></tr>
+<tr><td>7.1.5</td><td>Protéger l&#x27;accès à /etc/shadow</td><td>PASS</td></tr>
+<tr><td>7.1.6</td><td>Protéger l&#x27;accès à /etc/shadow-</td><td>PASS</td></tr>
+<tr><td>7.1.7</td><td>Protéger l&#x27;accès à /etc/gshadow</td><td>PASS</td></tr>
+<tr><td>7.1.8</td><td>Protéger l&#x27;accès à /etc/gshadow-</td><td>PASS</td></tr>
+<tr><td>7.1.9</td><td>Protéger l&#x27;accès à /etc/shells</td><td>PASS</td></tr>
+<tr><td>7.1.10</td><td>Protéger l&#x27;accès à /etc/security/opasswd</td><td>PASS</td></tr>
+<tr><td>7.1.13</td><td>Contrôler les fichiers SUID et SGID</td><td>MANUEL</td></tr>
+<tr><td>7.2.1</td><td>Stocker les mots de passe dans /etc/shadow</td><td>PASS</td></tr>
+<tr><td>7.2.2</td><td>Interdire les mots de passe vides</td><td>PASS</td></tr>
+<tr><td>7.2.3</td><td>Vérifier que les groupes de /etc/passwd existent dans /etc/group</td><td>PASS</td></tr>
+<tr><td>7.2.4</td><td>Garder le groupe shadow vide</td><td>PASS</td></tr>
+<tr><td>7.2.5</td><td>Interdire les UID en double</td><td>PASS</td></tr>
+<tr><td>7.2.6</td><td>Interdire les GID en double</td><td>PASS</td></tr>
+<tr><td>7.2.7</td><td>Interdire les noms d&#x27;utilisateur en double</td><td>PASS</td></tr>
+<tr><td>7.2.8</td><td>Interdire les noms de groupe en double</td><td>PASS</td></tr>
+<tr><td>2.1.1</td><td>Ne pas utiliser le service autofs</td><td>PASS</td></tr>
+<tr><td>2.1.2</td><td>Ne pas utiliser le service avahi</td><td>PASS</td></tr>
+<tr><td>2.1.3</td><td>Ne pas utiliser de serveur DHCP</td><td>PASS</td></tr>
+<tr><td>2.1.4</td><td>Ne pas utiliser de serveur DNS</td><td>PASS</td></tr>
+<tr><td>2.1.5</td><td>Ne pas utiliser dnsmasq</td><td>PASS</td></tr>
+<tr><td>2.1.6</td><td>Ne pas utiliser de serveur FTP</td><td>PASS</td></tr>
+<tr><td>2.1.7</td><td>Ne pas utiliser de serveur LDAP</td><td>PASS</td></tr>
+<tr><td>2.1.8</td><td>Ne pas utiliser de serveur de messagerie IMAP ou POP3</td><td>PASS</td></tr>
+<tr><td>2.1.9</td><td>Ne pas utiliser de serveur NFS</td><td>PASS</td></tr>
+<tr><td>2.1.10</td><td>Ne pas utiliser de serveur NIS</td><td>PASS</td></tr>
+<tr><td>2.1.11</td><td>Ne pas utiliser de serveur d&#x27;impression</td><td>PASS</td></tr>
+<tr><td>2.1.12</td><td>Ne pas utiliser rpcbind</td><td>PASS</td></tr>
+<tr><td>2.1.13</td><td>Ne pas utiliser le service rsync</td><td>PASS</td></tr>
+<tr><td>2.1.14</td><td>Ne pas utiliser de serveur Samba</td><td>PASS</td></tr>
+<tr><td>2.1.15</td><td>Ne pas utiliser de serveur SNMP</td><td>PASS</td></tr>
+<tr><td>2.1.16</td><td>Ne pas utiliser de serveur telnet</td><td>PASS</td></tr>
+<tr><td>2.1.17</td><td>Ne pas utiliser de serveur TFTP</td><td>PASS</td></tr>
+<tr><td>2.1.18</td><td>Ne pas utiliser de proxy web</td><td>PASS</td></tr>
+<tr><td>2.1.19</td><td>Ne pas utiliser de serveur web</td><td>PASS</td></tr>
+<tr><td>2.1.20</td><td>Ne pas utiliser xinetd</td><td>PASS</td></tr>
+<tr><td>2.1.22</td><td>Limiter le serveur de courrier à la machine elle-même</td><td>PASS</td></tr>
+<tr><td>2.3.1.1</td><td>Utiliser un seul service de synchronisation de l&#x27;heure</td><td>PASS</td></tr>
+<tr><td>2.3.2.1</td><td>Configurer les serveurs de temps de systemd-timesyncd</td><td>FAIL</td></tr>
+<tr><td>2.3.2.2</td><td>Activer et démarrer systemd-timesyncd</td><td>PASS</td></tr>
+<tr><td>4.1.1</td><td>Installer UFW</td><td>FAIL</td></tr>
+<tr><td>4.1.2</td><td>Activer le service UFW</td><td>FAIL</td></tr>
+<tr><td>4.1.3</td><td>Bloquer par défaut le trafic entrant</td><td>FAIL</td></tr>
+<tr><td>4.1.5</td><td>Bloquer par défaut le trafic routé</td><td>FAIL</td></tr>
+<tr><td>5.1.1</td><td>Protéger l&#x27;accès à /etc/ssh/sshd_config</td><td>FAIL</td></tr>
+<tr><td>5.1.2</td><td>Protéger l&#x27;accès au dossier /etc/ssh/sshd_config.d/</td><td>FAIL</td></tr>
+<tr><td>5.1.3</td><td>Protéger les clés privées du serveur SSH</td><td>PASS</td></tr>
+<tr><td>5.1.4</td><td>Protéger les clés publiques du serveur SSH</td><td>PASS</td></tr>
+<tr><td>5.1.5</td><td>Limiter les comptes autorisés à se connecter en SSH</td><td>FAIL</td></tr>
+<tr><td>5.1.6</td><td>Afficher une bannière avant la connexion SSH</td><td>FAIL</td></tr>
+<tr><td>5.1.7</td><td>Retirer les chiffrements faibles de SSH</td><td>PASS</td></tr>
+<tr><td>5.1.8</td><td>Fermer les sessions SSH qui ne répondent plus</td><td>FAIL</td></tr>
+<tr><td>5.1.9</td><td>Interdire les redirections dans SSH</td><td>FAIL</td></tr>
+<tr><td>5.1.10</td><td>Désactiver l&#x27;authentification GSSAPI</td><td>PASS</td></tr>
+<tr><td>5.1.11</td><td>Désactiver l&#x27;authentification par machine</td><td>PASS</td></tr>
+<tr><td>5.1.12</td><td>Ignorer les fichiers .rhosts</td><td>PASS</td></tr>
+<tr><td>5.1.13</td><td>Retirer les échanges de clés faibles de SSH</td><td>PASS</td></tr>
+<tr><td>5.1.15</td><td>Limiter le temps pour se connecter en SSH</td><td>FAIL</td></tr>
+<tr><td>5.1.16</td><td>Régler le niveau de journalisation de SSH</td><td>PASS</td></tr>
+<tr><td>5.1.17</td><td>Retirer les contrôles d&#x27;intégrité faibles de SSH</td><td>FAIL</td></tr>
+<tr><td>5.1.18</td><td>Limiter le nombre d&#x27;essais de mot de passe par connexion SSH</td><td>FAIL</td></tr>
+<tr><td>5.1.19</td><td>Limiter le nombre de sessions par connexion SSH</td><td>PASS</td></tr>
+<tr><td>5.1.20</td><td>Limiter les connexions SSH en attente</td><td>FAIL</td></tr>
+<tr><td>5.1.21</td><td>Interdire les mots de passe vides en SSH</td><td>PASS</td></tr>
+<tr><td>5.1.22</td><td>Interdire la connexion SSH directe de root</td><td>FAIL</td></tr>
+<tr><td>5.1.23</td><td>Interdire aux utilisateurs de modifier leur environnement SSH</td><td>PASS</td></tr>
+<tr><td>5.1.24</td><td>Activer PAM pour SSH</td><td>PASS</td></tr>
+<tr><td>5.2.1</td><td>Installer sudo</td><td>PASS</td></tr>
+<tr><td>5.2.2</td><td>Obliger sudo à utiliser un pseudo-terminal</td><td>PASS</td></tr>
+<tr><td>5.2.3</td><td>Enregistrer les commandes sudo dans un journal</td><td>FAIL</td></tr>
+<tr><td>5.2.5</td><td>Ne jamais dispenser de mot de passe avec !authenticate</td><td>PASS</td></tr>
+<tr><td>5.2.6</td><td>Redemander le mot de passe sudo après 15 minutes</td><td>FAIL</td></tr>
+<tr><td>5.2.7</td><td>Bloquer la commande su</td><td>FAIL</td></tr>
+<tr><td>5.3.1.1</td><td>Installer et mettre à jour le système de connexion PAM</td><td>PASS</td></tr>
+<tr><td>5.3.1.2</td><td>Installer et mettre à jour les modules de PAM</td><td>PASS</td></tr>
+<tr><td>5.3.1.3</td><td>Installer et mettre à jour le contrôle de qualité des mots de passe</td><td>FAIL</td></tr>
+<tr><td>5.3.1.4</td><td>Installer et mettre à jour le dictionnaire des mots de passe faibles</td><td>FAIL</td></tr>
+<tr><td>5.3.2.1</td><td>Activer pam_unix</td><td>PASS</td></tr>
+<tr><td>5.3.2.2</td><td>Activer pam_faillock</td><td>FAIL</td></tr>
+<tr><td>5.3.2.3</td><td>Activer pam_pwquality</td><td>FAIL</td></tr>
+<tr><td>5.3.2.4</td><td>Activer pam_pwhistory</td><td>FAIL</td></tr>
+<tr><td>5.3.3.1.1</td><td>Bloquer le compte après 5 échecs</td><td>FAIL</td></tr>
+<tr><td>5.3.3.1.2</td><td>Garder le compte bloqué 15 minutes</td><td>FAIL</td></tr>
+<tr><td>5.3.3.2.1</td><td>Imposer au moins 2 caractères différents de l&#x27;ancien mot de passe</td><td>FAIL</td></tr>
+<tr><td>5.3.3.2.2</td><td>Imposer des mots de passe d&#x27;au moins 14 caractères</td><td>FAIL</td></tr>
+<tr><td>5.3.3.2.3</td><td>Imposer 3 types de caractères</td><td>FAIL</td></tr>
+<tr><td>5.3.3.2.4</td><td>Refuser plus de 3 caractères identiques à la suite</td><td>FAIL</td></tr>
+<tr><td>5.3.3.2.5</td><td>Refuser les suites comme 12345 ou abcde</td><td>FAIL</td></tr>
+<tr><td>5.3.3.2.6</td><td>Refuser les mots du dictionnaire</td><td>FAIL</td></tr>
+<tr><td>5.3.3.2.7</td><td>Refuser vraiment les mots de passe faibles</td><td>FAIL</td></tr>
+<tr><td>5.3.3.2.8</td><td>Appliquer les règles de qualité à root aussi</td><td>FAIL</td></tr>
+<tr><td>5.3.3.3.1</td><td>Mémoriser les 24 derniers mots de passe</td><td>FAIL</td></tr>
+<tr><td>5.3.3.3.2</td><td>Appliquer l&#x27;historique à root aussi</td><td>FAIL</td></tr>
+<tr><td>5.3.3.3.3</td><td>Faire réutiliser à pam_pwhistory le mot de passe déjà contrôlé</td><td>FAIL</td></tr>
+<tr><td>5.3.3.4.1</td><td>Interdire les mots de passe vides</td><td>FAIL</td></tr>
+<tr><td>5.3.3.4.2</td><td>Ne pas garder l&#x27;historique avec pam_unix</td><td>PASS</td></tr>
+<tr><td>5.3.3.4.3</td><td>Protéger les mots de passe avec un hachage fort</td><td>PASS</td></tr>
+<tr><td>5.3.3.4.4</td><td>Faire réutiliser à pam_unix le mot de passe déjà contrôlé</td><td>FAIL</td></tr>
+<tr><td>5.4.1.1</td><td>Faire expirer les mots de passe après 365 jours</td><td>FAIL</td></tr>
+<tr><td>5.4.1.3</td><td>Prévenir 7 jours avant l&#x27;expiration</td><td>PASS</td></tr>
+<tr><td>5.4.1.4</td><td>Utiliser un hachage fort par défaut</td><td>PASS</td></tr>
+<tr><td>5.4.1.5</td><td>Désactiver les comptes 45 jours après l&#x27;expiration</td><td>FAIL</td></tr>
+<tr><td>5.4.1.6</td><td>Refuser les dates de changement dans le futur</td><td>PASS</td></tr>
+<tr><td>5.4.2.1</td><td>Réserver l&#x27;UID 0 à root</td><td>PASS</td></tr>
+<tr><td>5.4.2.2</td><td>Réserver le GID 0 à root pour les comptes</td><td>PASS</td></tr>
+<tr><td>5.4.2.3</td><td>Réserver le GID 0 au groupe root</td><td>PASS</td></tr>
+<tr><td>5.4.2.4</td><td>Protéger l&#x27;accès au compte root</td><td>PASS</td></tr>
+<tr><td>5.4.2.5</td><td>Sécuriser le PATH de root</td><td>PASS</td></tr>
+<tr><td>5.4.2.6</td><td>Garder un umask strict pour root</td><td>PASS</td></tr>
+<tr><td>5.4.2.7</td><td>Interdire la connexion aux comptes de service</td><td>PASS</td></tr>
+<tr><td>5.4.2.8</td><td>Verrouiller les comptes sans shell</td><td>PASS</td></tr>
+<tr><td>5.4.3.2</td><td>Fermer les sessions inactives après 15 minutes</td><td>FAIL</td></tr>
+<tr><td>5.4.3.3</td><td>Rendre les nouveaux fichiers privés par défaut</td><td>FAIL</td></tr>
+<tr><td>6.2.1.1</td><td>Installer auditd</td><td>FAIL</td></tr>
+<tr><td>6.2.1.2</td><td>Activer et démarrer auditd</td><td>FAIL</td></tr>
+<tr><td>6.2.3.1</td><td>Surveiller les modifications des droits sudo</td><td>FAIL</td></tr>
+<tr><td>6.3.1</td><td>Installer AIDE et créer sa base de référence</td><td>FAIL</td></tr>
+<tr><td>6.3.2</td><td>Vérifier l&#x27;intégrité des fichiers chaque jour</td><td>FAIL</td></tr>
+</table></body></html>
