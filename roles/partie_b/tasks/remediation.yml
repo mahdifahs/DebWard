@@ -1,43 +1,49 @@
 ---
-# Corrections de la partie b
-# Deux protections pour ne jamais perdre l'accès SSH :
-#  - la configuration est testée avant d'être appliquée ;
-#  - une nouvelle connexion est essayée depuis le Mac, et tout est annulé si elle échoue.
-# L'ancienne connexion d'Ansible reste ouverte pendant ce temps : elle sert à annuler.
+# Partie B : corrections des services, de l'heure, du pare-feu et de SSH.
+# Le plus grand risque ici est de se couper l'accès au serveur. Pour l'éviter :
+#  - chaque configuration est testée avant d'être appliquée ;
+#  - on ouvre ensuite une nouvelle connexion SSH depuis la machine qui lance DebWard,
+#    et si elle ne marche pas, on remet l'ancienne configuration.
+# Pendant ce test, la connexion d'Ansible reste ouverte : c'est elle qui permet de revenir en arrière.
 
-# --- Choix des règles ---
-# Une règle est corrigée si « corriger: true » dans regles.yml, ou avec -e tout_corriger=true.
-# Avec --tags 5.1.22, seule cette règle est gardée, même quand un bloc en traite plusieurs.
+# --- Quelles règles corriger ---
+# Par défaut on ne corrige rien. Une règle est corrigée seulement si elle a « corriger: true »
+# dans regles.yml, ou si on lance avec -e tout_corriger=true.
+# Si on donne un numéro avec --tags (ex. --tags 5.1.22), seule cette règle est corrigée,
+# même dans les blocs qui s'occupent de plusieurs règles à la fois.
 - name: "Partie B | Choisir les règles à corriger"
-  tags: always   # lecture seule : prépare la liste, quel que soit le tag demandé
+  tags: always   # toujours lancée : elle ne modifie rien, elle prépare juste la liste des règles
   vars:
     choisies: "{{ regles_b.keys() | list if tout_corriger | default(false) | bool
                   else regles_b | dict2items | selectattr('value.corriger') | map(attribute='key') | list }}"
     numeros_demandes: "{{ ansible_run_tags | select('in', regles_b) | list }}"
   ansible.builtin.set_fact:
     b_corriger: "{{ choisies | select('in', numeros_demandes or choisies) | list }}"
-    # Nouvelle connexion, sans réutiliser celle d'Ansible (ControlPath=none) ni demander de mot de passe.
+    # Commande pour tester une nouvelle connexion SSH : on n'utilise pas celle d'Ansible
+    # (ControlPath=none) et on ne demande pas de mot de passe (BatchMode=yes).
     test_ssh: "{{ ['ssh', '-o', 'ControlPath=none', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10']
                   + (['-p', ansible_port | string] if ansible_port is defined else [])
                   + (['-i', ansible_ssh_private_key_file] if ansible_ssh_private_key_file is defined else [])
                   + [ansible_user | default('') ~ '@' ~ ansible_host | default(inventory_hostname), 'true'] }}"
 
-# --- Services serveur (2.1) ---
-# Une seule boucle pour les 20 règles. On ne touche qu'aux règles dont un paquet est installé :
-# les services sont masqués et arrêtés, puis le paquet est supprimé si rien d'autre n'en dépend.
+# --- Services inutiles (2.1) ---
+# Une seule boucle traite les 20 règles. On ne s'occupe que des paquets vraiment installés.
+# Étape 1 : masquer et arrêter les services. Étape 2 : supprimer le paquet,
+# mais seulement si sa suppression n'emporte pas d'autres paquets.
 - name: "2.1.x | Correction | services inutiles"
   tags: ["2.1.1", "2.1.2", "2.1.3", "2.1.4", "2.1.5", "2.1.6", "2.1.7", "2.1.8", "2.1.9", "2.1.10",
          "2.1.11", "2.1.12", "2.1.13", "2.1.14", "2.1.15", "2.1.16", "2.1.17", "2.1.18", "2.1.19", "2.1.20"]
   when: b_corriger | select('match', '2[.]1[.]') | reject('equalto', '2.1.22') | list | length > 0
   vars:
     installes: "{{ ansible_facts.packages | default({}) }}"
-    # Règles choisies dont au moins un paquet est installé
+    # Liste des règles choisies dont au moins un paquet est installé sur le serveur
     presentes: >-
       {% for r in b_corriger if r is match('2[.]1[.]') and r != '2.1.22' %}
       {% if regles_b[r].attendu | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | select('in', installes) | list %}{{ r }} {% endif %}
       {% endfor %}
     attendus: "{{ presentes.split() | map('extract', regles_b, 'attendu') | flatten }}"
-    # « vsftpd=not-installed » -> vsftpd ; « vsftpd.service=masked » -> vsftpd.service
+    # On lit les noms dans « attendu » : « vsftpd=not-installed » donne le paquet vsftpd,
+    # « vsftpd.service=masked » donne le service vsftpd.service
     paquets: "{{ attendus | select('search', '=not-installed$') | map('regex_replace', '=.*', '') | select('in', installes) | list }}"
     services: "{{ attendus | select('search', '=masked$') | map('regex_replace', '=.*', '') | list }}"
   block:
@@ -50,7 +56,8 @@
         masked: true
       loop: "{{ services }}"
 
-    # Après le masquage : systemd connaît alors tous ces noms, même ceux qui n'existaient pas.
+    # On arrête après avoir masqué : une fois masqué, systemd connaît le nom du service,
+    # même s'il n'existait pas, donc l'arrêt ne provoque pas d'erreur.
     - name: "2.1.x | Arrêter les services"
       ansible.builtin.systemd_service:
         name: "{{ item }}"
@@ -58,7 +65,8 @@
       loop: "{{ services }}"
       when: not ansible_check_mode
 
-    # -s : simulation, rien n'est supprimé. Les lignes « Purg » donnent les paquets qui partiraient.
+    # apt-get -s fait une simulation : rien n'est supprimé.
+    # Les lignes « Purg » ou « Remv » montrent tous les paquets qui partiraient.
     - name: "2.1.x | Simuler la suppression"
       ansible.builtin.command: "apt-get -s purge {{ item }}"
       environment:
@@ -68,7 +76,8 @@
       changed_when: false
       check_mode: false
 
-    # Si un autre paquet partait aussi (GNOME avec cups, par exemple), on garde le paquet, services masqués.
+    # Si la suppression emporte un autre paquet (ex. cups emporte GNOME), on garde le paquet :
+    # ses services sont déjà masqués, c'est ce que le CIS demande dans ce cas.
     - name: "2.1.x | Supprimer les paquets dont rien ne dépend"
       ansible.builtin.apt:
         name: "{{ item.item }}"
@@ -88,7 +97,8 @@
         path: /etc/postfix/main.cf
       register: postfix_config
 
-    # Sans postfix, il n'y a rien à corriger. exim4 ou sendmail se règlent à la main (CIS).
+    # Si postfix n'est pas installé, il n'y a rien à faire.
+    # Pour exim4 ou sendmail, le CIS demande de régler à la main.
     - name: "2.1.22 | N'écouter que sur la machine elle-même"
       ansible.builtin.lineinfile:
         path: /etc/postfix/main.cf
@@ -105,6 +115,7 @@
       when: postfix_ecriture is changed
 
 # --- Synchronisation de l'heure (2.3) ---
+# On garde systemd-timesyncd : il demande l'heure mais n'écoute sur aucun port.
 
 - name: "2.3.1.1 | Correction | un seul service de temps"
   tags: "2.3.1.1"
@@ -161,11 +172,12 @@
     state: started
 
 # --- Pare-feu UFW (4.1) ---
-# Ordre obligatoire : installer, autoriser SSH, régler les politiques, activer en dernier.
+# L'ordre compte : installer, autoriser SSH, régler les politiques, et activer en tout dernier.
+# Si on activait avant d'autoriser SSH, on perdrait l'accès au serveur.
 
 - name: "4.1.1 | Correction | ufw installé"
   tags: ["4.1.1", "4.1.2", "4.1.3", "4.1.5"]
-  # Les trois autres règles ont besoin de ufw : il est donc installé aussi pour elles.
+  # 4.1.2, 4.1.3 et 4.1.5 ont besoin d'ufw : on l'installe dès qu'une règle 4.1 est choisie.
   when: b_corriger | select('match', '4[.]1[.]') | list | length > 0
   ansible.builtin.apt:
     name: "{{ regles_b['4.1.1'].attendu | map('regex_replace', '=.*', '') | list }}"
@@ -176,12 +188,14 @@
 
 - name: "4.1.x | Correction | réglages de ufw"
   tags: ["4.1.2", "4.1.3", "4.1.5"]
-  # Avec --check, ufw n'est pas encore installé : on ne peut pas simuler la suite.
+  # En essai à blanc (--check), ufw n'est pas encore vraiment installé :
+  # on ne peut pas simuler la suite, donc on la saute.
   when:
     - b_corriger | select('in', ['4.1.2', '4.1.3', '4.1.5']) | list | length > 0
     - not (ansible_check_mode and ufw_installation is changed)
   block:
-    # SSH_CONNECTION = « adresse_client port_client adresse_serveur port_serveur ».
+    # SSH_CONNECTION contient « IP_client port_client IP_serveur port_serveur ».
+    # Le 4e élément est le port SSH utilisé, même s'il n'est pas 22.
     # become: false, car sudo efface cette variable.
     - name: "4.1.x | Trouver le port SSH utilisé par Ansible"
       ansible.builtin.command: printenv SSH_CONNECTION
@@ -190,7 +204,8 @@
       changed_when: false
       check_mode: false
 
-    # Le module ufw n'a pas d'option backup. force: false garde la toute première copie.
+    # Le module ufw ne fait pas de sauvegarde, donc on copie les fichiers nous-mêmes (.debward).
+    # force: false : la copie n'est faite qu'une fois, on garde ainsi la configuration d'origine.
     - name: "4.1.x | Sauvegarder la configuration de ufw"
       ansible.builtin.copy:
         src: "{{ item }}"
@@ -207,7 +222,7 @@
         proto: tcp
       register: ufw_ssh
 
-    # « Default: deny (incoming) » -> deny
+    # « Default: deny (incoming) » : on prend le 2e mot, deny
     - name: "4.1.3 | Bloquer par défaut le trafic entrant"
       community.general.ufw:
         policy: "{{ regles_b['4.1.3'].attendu[0].split()[1] }}"
@@ -215,8 +230,8 @@
       when: "'4.1.3' in b_corriger"
       register: ufw_entrant
 
-    # Écrit directement dans le fichier : si ufw affiche « disabled (routed) », le module ne ferait rien.
-    # Dans ce fichier, « deny » s'écrit DROP.
+    # On écrit dans /etc/default/ufw : quand ufw affiche « disabled (routed) »,
+    # le module ne changerait rien. Dans ce fichier, « deny » s'écrit DROP.
     - name: "4.1.5 | Bloquer par défaut le trafic routé"
       ansible.builtin.lineinfile:
         path: /etc/default/ufw
@@ -258,6 +273,8 @@
       when:
         - ufw_ssh is changed or ufw_entrant is changed or ufw_route is changed or ufw_activation is changed
         - not ansible_check_mode
+  # Si une étape échoue (par exemple la nouvelle connexion SSH ne marche pas),
+  # on désactive ufw pour ne pas rester bloqué dehors.
   rescue:
     - name: "4.1.x | Désactiver ufw pour garder l'accès"
       community.general.ufw:
@@ -268,8 +285,9 @@
         msg: "Erreur pendant le réglage de ufw : le pare-feu a été désactivé. Voir l'erreur au-dessus. Le test de connexion demande une clé SSH."
 
 # --- Serveur SSH (5.1) ---
-# Tous les réglages vont dans un seul fichier, 00-cis.conf. sshd garde la première valeur trouvée,
-# et 00 est lu avant les autres fichiers.
+# Tous nos réglages vont dans un seul fichier, 00-cis.conf.
+# sshd lit les fichiers par ordre alphabétique et garde la première valeur trouvée :
+# avec « 00 », nos réglages passent avant tous les autres.
 
 - name: "5.1.x | Correction | réglages de sshd"
   tags: ["5.1.5", "5.1.6", "5.1.7", "5.1.8", "5.1.9", "5.1.10", "5.1.11", "5.1.12", "5.1.13", "5.1.15",
@@ -277,9 +295,11 @@
   when: regles_ssh | length > 0
   vars:
     fichier_ssh: /etc/ssh/sshd_config.d/00-cis.conf
-    # 5.1.1 à 5.1.4 règlent des droits, pas sshd : elles sont traitées plus bas.
+    # 5.1.1 à 5.1.4 concernent les droits des fichiers, pas la configuration de sshd : voir plus bas.
     regles_ssh: "{{ b_corriger | select('match', '5[.]1[.]') | reject('in', ['5.1.1', '5.1.2', '5.1.3', '5.1.4']) | list }}"
-    # Pour ces règles, « attendu » donne les algorithmes à retirer : « Ciphers -faible1,faible2 »
+    # Pour ces trois règles, « attendu » donne les algorithmes à retirer.
+    # On écrit par exemple « Ciphers -faible1,faible2 » : le signe moins retire ces algorithmes
+    # de la liste par défaut d'OpenSSH et garde tous les autres.
     listes_ssh: {"5.1.7": Ciphers, "5.1.13": KexAlgorithms, "5.1.17": MACs}
     nouvelles: >-
       {% for r in regles_ssh %}
@@ -288,7 +308,7 @@
       {% endif %}
       {% endfor %}
     lignes_nouvelles: "{{ nouvelles.split(';') | map('trim') | select | list }}"
-    # Réglages déjà présents dans le fichier et non concernés cette fois : on les garde.
+    # Les réglages déjà écrits dans 00-cis.conf lors d'une correction précédente sont gardés.
     actuel: "{{ (ssh_actuel.content | default('') | b64decode).splitlines() | map('trim') | reject('match', '#|$') | list }}"
     mots_cles: "{{ lignes_nouvelles | map('split') | map('first') | join('|') }}"
     lignes_gardees: "{{ actuel | reject('match', '(?i)(' ~ mots_cles ~ ')\\s') | list }}"
@@ -304,7 +324,8 @@
       register: ssh_actuel
       when: ssh_present.stat.exists
 
-    # Sans ansible_user, AllowUsers serait vide. Si Ansible se connecte en root, 5.1.22 le bloquerait.
+    # Sécurité avant d'écrire : sans ansible_user, AllowUsers serait vide et personne ne pourrait entrer.
+    # Si Ansible se connecte en root, la 5.1.22 l'empêcherait de revenir.
     - name: "5.1.x | Vérifier qu'on ne va pas se bloquer"
       ansible.builtin.assert:
         that:
@@ -316,7 +337,7 @@
 
     - name: "5.1.x | Écrire, tester et appliquer"
       block:
-        # Lignes triées : le fichier est le même quel que soit l'ordre des corrections.
+        # Les lignes sont triées : le fichier est identique, quel que soit l'ordre des corrections.
         - name: "5.1.x | Écrire les réglages"
           ansible.builtin.copy:
             dest: "{{ fichier_ssh }}"
@@ -331,7 +352,7 @@
           ansible.builtin.command: /usr/sbin/sshd -t
           changed_when: false
 
-        # reload : les sessions ouvertes restent en place.
+        # reload et pas restart : les connexions déjà ouvertes ne sont pas coupées.
         - name: "5.1.x | Recharger ssh"
           ansible.builtin.systemd_service:
             name: ssh.service
@@ -349,6 +370,8 @@
           delay: 2
           changed_when: false
           when: ssh_ecriture is changed and not ansible_check_mode
+      # Si une étape échoue (fichier invalide ou nouvelle connexion impossible) :
+      # on remet l'ancien fichier et on recharge sshd, pour retrouver l'accès.
       rescue:
         - name: "5.1.x | Remettre l'ancien fichier"
           ansible.builtin.copy:
@@ -373,7 +396,8 @@
           ansible.builtin.fail:
             msg: "Test échoué : l'ancienne configuration SSH a été remise. Voir l'erreur au-dessus. Le test de connexion demande une clé SSH."
 
-# Placé après les réglages, pour contrôler aussi 00-cis.conf et ses sauvegardes.
+# Les droits sont réglés après l'écriture de 00-cis.conf, pour que ce fichier
+# et ses sauvegardes soient vérifiés aussi.
 - name: "5.1.1 à 5.1.4 | Correction | droits des fichiers SSH"
   tags: ["5.1.1", "5.1.2", "5.1.3", "5.1.4"]
   vars:
@@ -394,7 +418,8 @@
         label: "{{ item.regle }} {{ item.dossier }}/{{ item.motif }}"
       register: ssh_fichiers
 
-    # ['mode=0600', 'owner=root', 'group=root'] -> {'mode': '0600', 'owner': 'root', 'group': 'root'}
+    # On transforme « attendu » en dictionnaire : ['mode=0600', 'owner=root', 'group=root']
+    # devient {'mode': '0600', 'owner': 'root', 'group': 'root'}
     - name: "5.1.1 à 5.1.4 | Régler les droits"
       vars:
         voulu: "{{ dict(regles_b[item.0.item.regle].attendu | map('split', '=')) }}"
